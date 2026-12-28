@@ -1,0 +1,42 @@
+/* Abertura, criação e primeiro plano. Só layout; cor vem dos tokens de estilo.css */
+.cheia { border-radius: 0 !important; position: absolute; inset: 0; z-index: 20; overflow: hidden; display: flex; flex-direction: column; background: var(--fundo); outline: none !important; }
+.cheia .gente { position: absolute; left: 0; bottom: 0; z-index: 1; }
+.cheia .com-google, .cheia .fora, .cheia .dado { background: var(--papel); box-shadow: var(--sombra); }
+.erro { color: var(--coral-texto); font-weight: 700; } .secao.larga { gap: 20px; }
+
+/* céu liso */
+.ceu { --ceu: color-mix(in srgb, var(--azul) 24%, var(--fundo)); --astro: var(--ouro-suave); --algodao: var(--papel); --forca: 24%; position: absolute; inset: 0 -12%; border-radius: 0 0 50% 50% / 0 0 40px 40px; overflow: hidden; background: linear-gradient(var(--ceu), color-mix(in srgb, var(--ceu) 40%, var(--fundo)) 82%); }
+.ceu > i { position: absolute; display: block; }
+.ceu > .sol { width: 48px; height: 48px; border-radius: 50%; right: calc(12% + 28px); top: 34%; background: var(--astro); }
+.ceu > .nuvem { width: 72px; height: 20px; border-radius: 20px; left: calc(10% + 16px); top: 38%; background: var(--algodao); animation: passeia 60s linear infinite alternate; } .ceu > .nuvem::before { content: ''; position: absolute; width: 30px; height: 30px; border-radius: 50%; left: 16px; bottom: 4px; background: inherit; box-shadow: 18px 5px 0 -3px var(--algodao); }
+.ceu > .morro { left: -30%; width: 100%; height: 40%; bottom: -14%; border-radius: 50%; background: color-mix(in srgb, var(--verde) var(--forca), var(--fundo)); }
+.ceu > .chao { left: -6%; right: -6%; height: 170px; bottom: -64px; border-radius: 50%; background: color-mix(in srgb, var(--verde) calc(var(--forca) * 1.9), var(--fundo)); }
+@keyframes passeia { to { transform: translateX(32px); } }
+:root[data-tema=escuro] .ceu { --ceu: var(--azul-fundo); --astro: color-mix(in srgb, var(--ouro) 14%, var(--tinta)); --algodao: color-mix(in srgb, var(--tinta) 8%, var(--ceu)); --forca: 15%; }
+.simples .ceu > :is(.sol, .nuvem, .morro) { display: none; }
+
+/* abertura */
+.cena-abre { position: relative; flex: 1 1 0; min-height: 280px; overflow: hidden; }
+#abre { overflow: hidden auto; } #abre > header { position: absolute; z-index: 2; inset: calc(env(safe-area-inset-top) + 32px) var(--lado) auto; display: grid; justify-items: center; gap: 16px; text-align: center; pointer-events: none; } #abre .logo { display: block; } #frase { text-wrap: balance; }
+.pe-abre { flex: none; display: grid; gap: 12px; justify-items: center; padding: 24px var(--lado) calc(20px + env(safe-area-inset-bottom)); } .pe-abre > .botao.texto { margin: -4px 0; }
+
+/* criação */
+#cria { overflow: hidden auto; } #cria > header { flex: none; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; padding: calc(env(safe-area-inset-top) + 12px) 12px 0; }
+.palco-cria { position: relative; flex: 1 1 0; min-height: 180px; overflow: hidden; cursor: grab; } .palco-cria:active { cursor: grabbing; }
+.pe-cria { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 8px var(--lado) calc(20px + env(safe-area-inset-bottom)); } .apelido { justify-self: center; max-width: 100%; display: flex; align-items: center; gap: 8px; min-height: 44px; } .apelido > input { field-sizing: content; min-width: 40px; max-width: calc(100% - 28px); padding: 8px 0; border: 0; background: none; outline: none; text-align: center; font-size: 1.25rem; font-weight: 800; } .apelido > input::placeholder { color: var(--tinta); } .apelido > input:focus { box-shadow: 0 2px 0 var(--azul); } .apelido > .ic { width: 20px; height: 20px; color: var(--fraca); } @supports not (field-sizing: content) { .apelido > input { width: 240px; } }
+.seis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; touch-action: none; } .cara { display: grid; place-items: center; height: 64px; border-radius: var(--r2); overflow: hidden; transition: background-color var(--ligeiro); } .cara > canvas { pointer-events: none; } .cara[aria-pressed=true], .mini[aria-pressed=true] { background: var(--azul-fundo); box-shadow: inset 0 0 0 2px var(--azul); }
+.acoes-cria { display: flex; flex-wrap: wrap; gap: 8px; } .acoes-cria > .botao { min-height: 56px; } .acoes-cria > .principal { flex: 1 0 auto; } .acoes-cria > .dado { width: 56px; height: 56px; flex: none; }
+#cria.ajusta > .pe-cria { height: 54%; display: flex; flex-direction: column; gap: 12px; } #cria.ajusta .acoes-cria { flex: none; } #cria.ajusta > .palco-cria { min-height: 140px; }
+.guias { flex: none; display: flex; gap: 20px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--lado) * -1); padding: 0 var(--lado); } .guias > button { flex: none; min-height: 44px; font-weight: 700; color: var(--fraca); position: relative; } .guias > [aria-selected=true] { color: var(--tinta); font-weight: 800; } .guias > [aria-selected=true]::after { content: ''; position: absolute; inset: auto 0 4px; height: 3px; border-radius: 3px; background: var(--verde); }
+.pecas { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; margin: 0 calc(var(--lado) * -1); padding: 0 var(--lado) 8px; }
+.cores { display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--lado) * -1) 8px; padding: 0 calc(var(--lado) - 6px); } .cor { flex: none; width: 44px; height: 44px; display: grid; place-items: center; } .cor::before { content: ''; width: 30px; height: 30px; border-radius: 50%; background: var(--k); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tinta) 14%, transparent); } .cor[aria-pressed=true]::before { outline: 2.5px solid var(--azul); outline-offset: 2px; }
+.minis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .mini { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: center; min-height: 64px; padding: 6px 0; overflow: hidden; border-radius: var(--r2); transition: background-color var(--ligeiro); } .mini > canvas { max-width: 100%; object-fit: contain; } .mini:active, .cara:active { transform: scale(.96); }
+.m-acess .mini { min-height: 104px; }
+
+/* primeiro plano */
+#plano { overflow: hidden auto; } #plano > header { display: grid; gap: 8px; padding: calc(env(safe-area-inset-top) + 40px) var(--lado) 0; } .sala-plano { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; container-type: size; } @container (max-height: 156px) { .sala-plano > .gente { display: none; } }
+.meio-plano { flex: none; display: grid; align-content: start; gap: 16px; padding: 32px var(--lado) 16px; } .meio-plano .atalhos { row-gap: 16px; grid-template-columns: repeat(auto-fit, minmax(max(30%, 4.7rem), 1fr)); } .meio-plano .minha { justify-self: center; } .meio-plano .item .meio > span, .modelo .meio > span { display: block; }
+.pe-plano { position: sticky; bottom: 0; flex: none; padding: 8px var(--lado) calc(20px + env(safe-area-inset-bottom)); background: var(--fundo); }
+
+@media (max-height: 700px) { #abre > header { top: calc(env(safe-area-inset-top) + 20px); gap: 12px; } .pe-abre { gap: 8px; padding-top: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); } .pe-cria { gap: 12px; } .cara { height: 56px; } #plano > header { padding-top: calc(env(safe-area-inset-top) + 24px); } #cria.ajusta > .pe-cria { height: 62%; } .meio-plano { padding-top: 24px; } }
+.quando { text-align: left; min-height: 48px; } .meio-plano .item .quando { display: grid; grid-template-columns: auto 1fr; column-gap: 4px; align-items: center; } .meio-plano .quando .t-3 { grid-column: 1 / -1; } .quando .ic { width: 18px; height: 18px; color: var(--fraca); }

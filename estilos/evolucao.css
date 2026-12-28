@@ -1,0 +1,38 @@
+/* Evolução, medalhas e chefe do mês. Só layout: aparência e cores vêm de estilo.css. */
+.ev { gap: 24px; padding-bottom: 40px; } .ev-topo { flex-wrap: wrap; gap: 8px 12px; } .ev .secao { gap: 4px; } .ev-bloco { display: grid; gap: 20px; }
+.ev-grande { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; } .ev-setas { display: flex; margin-right: -10px; } .ev-setas .redondo:disabled { opacity: .3; }
+
+/* semana: sete barras; mês: um calendário de pontos; ano: doze meses miúdos */
+.ev-semana { display: grid; grid-template-columns: repeat(7, 1fr); } .ev-dia { display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: end; gap: 10px; min-height: 116px; border-radius: var(--r1); font-size: min(.875rem, 4.6vw); line-height: 1.25rem; font-weight: 700; color: var(--fraca); }
+.ev-dia > i { width: 24px; min-height: 8px; border-radius: 12px; background: color-mix(in srgb, var(--fraca) 26%, transparent); transition: height .6s var(--curva); } .ev-dia.fez > i { background: var(--verde); } .ev-dia:not(.fez) > i { width: 8px; } .ev-dia:disabled { cursor: default; }
+.ev-dia > span { min-width: 36px; padding: 4px 2px; border-radius: 99px; } .ev-dia[aria-pressed=true] > span { background: var(--tinta); color: var(--fundo); }
+.ev-mes { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; row-gap: 2px; } .ev-mes > span { font-size: .8125rem; line-height: 1.5rem; font-weight: 700; color: var(--fraca); }
+.ev-mes > button { width: 100%; height: 44px; display: grid; place-items: center; font-size: .9375rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--fraca); border-radius: var(--r1); } .ev-mes > button > span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; } .ev-mes > button:disabled { opacity: .45; cursor: default; }
+.ev-mes .fez > span { background: var(--verde); color: var(--sobre-cor); } .ev-mes .hoje { font-weight: 800; color: var(--tinta); } .ev-mes [aria-pressed=true] > span { box-shadow: 0 0 0 2px var(--fundo), 0 0 0 4px var(--tinta); }
+.ev-ano { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px 20px; } .ev-ano > button { display: grid; gap: 8px; justify-items: start; text-align: left; border-radius: var(--r1); } .ev-ano svg { display: block; width: 100%; height: auto; } .ev-ano .vazia { fill: color-mix(in srgb, var(--fraca) 24%, transparent); } .ev-ano .adiante { fill: color-mix(in srgb, var(--fraca) 7%, transparent); } .ev-ano .fez { fill: var(--verde); } .ev-ano > .agora .t-mini { color: var(--tinta); }
+
+/* linhas de meta */
+.ev .item { gap: 14px; } .item > .marcar { margin-right: -6px; } .ev-nome { display: block; width: 100%; min-height: 44px; text-align: left; } .ev-nome > * { display: block; } .ev-barra { margin-top: 8px; } .ev-lado { max-width: 55%; text-align: right; } .ev-folga { padding: 8px 0; }
+
+/* folhas */
+.ev-passo { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 4px 0; } .ev-passo output { min-width: 6em; text-align: center; } .ev-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; } .ev-dias .opcao { padding: 0; min-width: 0; } .ev-form { display: grid; gap: 24px; } .ev-form .secao { gap: 12px; } .ev-form .dupla, .ev-duas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .ev-form .dupla > *, .ev-form .campo > * { min-width: 0; } .ev-form .dupla > * { align-content: end; } @media (max-width: 359px) { .ev-form .dupla { grid-template-columns: minmax(0, 1fr); gap: 24px; } } .ev-erro { color: var(--coral-texto); font-weight: 700; }
+.ev-form summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; font-weight: 700; color: var(--fraca); cursor: pointer; list-style: none; border-radius: var(--r1); } .ev-form summary::-webkit-details-marker { display: none; } .ev-form summary .ic { transition: transform var(--calmo) var(--curva); } .ev-form [open] > summary .ic { transform: rotate(180deg); } .ev-form details > div { display: grid; gap: 24px; padding-top: 12px; }
+.ev-meta { display: grid; gap: 28px; } .ev-meta > div { display: grid; gap: 8px; } .ev-dez { display: grid; grid-template-columns: repeat(10, 1fr); align-items: end; justify-items: center; height: 64px; } .ev-dez > i { width: 16px; min-height: 6px; border-radius: 8px; background: color-mix(in srgb, var(--fraca) 26%, transparent); } .ev-dez > .fez { background: var(--verde); } .ev-dez > i:not(.fez) { width: 6px; }
+.ev-areas { grid-template-columns: repeat(auto-fit, minmax(max(4.25rem, 26%), 1fr)); gap: 16px 8px; padding: 8px 0 16px; }
+
+/* página inteira por cima do jogo */
+.folha-sobe.ev-cheia { inset: 0; height: 100dvh; max-height: none; border-radius: 0; box-shadow: none; padding-top: env(safe-area-inset-top); } .ev-cheia > .cabeca { padding-top: 16px; } .ev-cheia > .corpo { flex: 1; }
+.ev-medalhas { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(4.25rem, 26%), 1fr)); gap: 32px 12px; padding: 24px 0 40px; list-style: none; } .ev-nova { position: absolute; top: 0; left: calc(50% + 40px); width: 10px; height: 10px; border-radius: 50%; background: var(--verde); } .ev-medalhas button { position: relative; display: grid; justify-items: center; align-content: start; gap: 12px; width: 100%; min-height: 88px; text-align: center; border-radius: var(--r2); transition: transform var(--ligeiro) var(--curva); } .ev-medalhas button:active { transform: scale(.95); } .ev-medalhas .t-mini { color: var(--tinta); text-wrap: balance; overflow-wrap: anywhere; }
+.ev-silhueta { filter: brightness(0); opacity: .13; } :root[data-tema=escuro] .ev-silhueta { filter: brightness(0) invert(1); opacity: .16; } @media (prefers-color-scheme: dark) { :root:not([data-tema=claro]) .ev-silhueta { filter: brightness(0) invert(1); opacity: .16; } }
+.ev-uma { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 8px 0 16px; } .ev-uma canvas { margin-bottom: 12px; } .ev-uma .t-3 { max-width: 26ch; text-wrap: balance; }
+:root[data-tema=escuro] .ev-medalhas canvas:not(.ev-silhueta), :root[data-tema=escuro] .ev-uma canvas:not(.ev-silhueta) { filter: drop-shadow(0 0 1px var(--fraca)); }
+.ev-ringue { min-height: 100%; display: grid; align-content: center; } .ev-chefe { display: grid; justify-items: center; gap: 12px; text-align: center; } .ev-bicho { width: 100%; display: grid; justify-content: center; overflow: hidden; border-radius: var(--r3); } .ev-bicho canvas { display: block; image-rendering: pixelated; } .ev-fala { min-height: 3rem; max-width: 26ch; text-wrap: balance; } .ev-vida { width: 100%; height: 12px; } .ev-vida > i { background: var(--coral); } .ev-antigos { margin-top: 40px; } .ev-antigos .item { min-height: 48px; }
+.ev-chefe .t-nota { text-wrap: balance; }
+/* mês que ainda vem: só o nome e um traço */
+.ev-ano > .futuro { align-content: start; opacity: .55; } .ev-ano .futuro > i { width: 16px; height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--fraca) 40%, transparent); }
+/* Mais ajustes espera o nome; guarda o lugar para a folha não pular */
+.ev-form > .espera { visibility: hidden; }
+/* com letra grande as abas quebram em linhas em vez de vazar */
+.ev-abas { flex-wrap: wrap; } .ev-abas > button { flex: 1 1 30%; min-width: max-content; padding-inline: 6px; }
+@media (max-height: 640px) { .ev-dia { min-height: 108px; } .ev-ringue { align-content: start; } .ev-bicho { margin-top: -40px; } }
+@media (max-width: 359px) { .ev-semana, .ev-mes { margin-inline: -14px; } }

@@ -1,0 +1,21 @@
+/* Casca: onde cada camada do jogo mora. Aparência vem de estilo.css. */
+html, body { overflow: hidden; overscroll-behavior: none; }
+#telas { position: relative; flex: 1 1 0; min-height: 0; } .tela { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; } .tela:focus-visible, .folha-sobe:focus-visible { outline: none; }
+#jogo.surdo { pointer-events: none; } #jogo:not(.em-jogo) #nav { visibility: hidden; } canvas.pixel { display: block; image-rendering: pixelated; }
+#fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 60; pointer-events: none; image-rendering: pixelated; }
+.avisos { position: absolute; z-index: 50; inset: auto 16px calc(env(safe-area-inset-bottom) + 78px); display: grid; pointer-events: none; } .avisos > * { pointer-events: auto; } :root[data-tema=escuro] .aviso button { color: color-mix(in srgb, var(--verde-texto) 42%, var(--fundo)); } .aviso > span { flex: 1; min-width: 0; padding: 6px 0; overflow-wrap: anywhere; } #jogo:not(.em-jogo) .avisos { bottom: calc(env(safe-area-inset-bottom) + 16px); }
+.veu.saindo { opacity: 0; transition: opacity var(--calmo); } .saindo > .folha-sobe { transform: translateY(48px) !important; transition: transform var(--calmo) var(--curva); } .folha-sobe .acoes[hidden] { display: none; } .folha-sobe .cabeca { touch-action: none; } .folha-sobe .cabeca:has(> .so-fecha) { justify-content: flex-end; }
+.folha-sobe .cabeca + .corpo:last-child, .folha-sobe .corpo:has(+ .acoes[hidden]) { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+#carrega { position: absolute; inset: 0; z-index: 70; display: grid; place-items: center; background: var(--fundo); } .girando { display: block; width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--linha); border-top-color: var(--azul); animation: gira .9s linear infinite; } @keyframes gira { to { transform: rotate(1turn); } } .botao .girando { width: 20px; height: 20px; border-color: color-mix(in srgb, currentColor 25%, transparent); border-top-color: currentColor; } .botao[aria-busy=true] { pointer-events: none; }
+.vazio p { color: var(--fraca); max-width: 30ch; text-wrap: balance; } .vazio .botao { margin-top: 4px; } .vazio .figura { width: 56px; height: 56px; }
+@media (prefers-reduced-motion: reduce) { .girando { animation-duration: 2.4s !important; } }
+/* tela larga: a mesma coluna, no meio de um fundo liso */
+@media (min-width: 700px) { body { background: var(--papel-2); } #jogo { box-shadow: 0 0 0 1px var(--linha); } }
+/* Palco: fundo liso, nuvens e objetos atrás; gente em pixel na frente. A caixa precisa de altura. */
+:where(:has(> .cenario)) { position: relative; overflow: hidden; } .cenario { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .cenario > *, canvas.gente { position: absolute; left: 0; top: 0; display: block; } .cenario canvas { display: block; } canvas.gente { pointer-events: none; }
+.objetos { position: absolute; inset: 0; pointer-events: none; } .objeto { position: absolute; pointer-events: none; } .objeto:focus-visible { outline-offset: 0; }
+/* letra que fica sobre o céu: o cenário diz se é clara ou escura */
+[data-texto] { --no-ceu: #202334; --no-ceu-fraca: #4C5367; } [data-texto=claro] { --no-ceu: #F2F4FB; --no-ceu-fraca: #C3C9DC; } [data-texto] { color: var(--no-ceu); }
+/* letra aumentada: na barra, os nomes crescem só até onde cabem inteiros */
+.letra-grande #nav { padding-inline: 4px; } .letra-grande .aba { font-size: min(.8125rem, 4vw); line-height: 1.2; } .letra-grande .linha.pontas { flex-wrap: wrap; }
+#carrega { align-content: center; justify-items: center; gap: 32px; } #carrega .letras { fill: var(--tinta); } #carrega .seta { fill: var(--ouro); } #carrega .girando { animation: gira 1s linear infinite, surge .3s 1.2s backwards; }

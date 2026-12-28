@@ -1,0 +1,17 @@
+/* Conta e ajustes. Só layout; cor vem dos tokens de estilo.css */
+.folha-sobe .meio > span { display: block; } .larga { gap: 20px; } .larga > .botao.texto { justify-self: center; margin: -8px 0; } .no-meio { text-align: center; } .email { overflow-wrap: anywhere; } .erro, .erro .t-3 { color: var(--coral-texto); } .larga > .lista:empty { display: none; }
+.campo[hidden] { display: none; }
+.carregando { display: grid; place-items: center; min-height: 160px; }
+/* ajustes */
+.ajustes { display: grid; gap: 32px; } .grupo { display: grid; gap: 8px; } .ajustes .item { min-height: 56px; } .valor { flex: 0 1 auto; min-width: 0; text-align: right; color: var(--fraca); overflow-wrap: anywhere; } .item > .valor + .ic { margin-left: -8px; } .item > .interruptor { display: block; }
+.busca { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; } .busca > .redondo { width: 52px; height: 52px; background: var(--papel-2); }
+.ajustes .abas, .larga .abas { flex-wrap: wrap; } .ajustes .abas > button, .larga .abas > button { flex: 1 1 26%; padding: 0 4px; white-space: nowrap; }
+@media (max-width: 359px) { .ajustes .abas > button { font-size: .875rem; } }
+/* código do e-mail */
+.codigo { container-type: inline-size; position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; height: 60px; overflow: clip; } .codigo > i { border-radius: var(--r1); background: var(--papel); border: 1.5px solid color-mix(in srgb, var(--fraca) 55%, transparent); } .codigo:focus-within > i { border-color: var(--azul); }
+.codigo > input { position: absolute; inset: 0; width: calc(100% + 60px); height: 100%; border: 0; background: none; outline: none !important; font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; caret-color: transparent; padding: 0 0 0 calc(((100cqw - 40px) / 6 - 1ch) / 2); letter-spacing: calc((100cqw + 8px) / 6 - 1ch); } .codigo[aria-busy=true] { opacity: .5; }
+.passos { margin: 0; padding-left: 20px; display: grid; gap: 8px; } .passos ::marker { font-weight: 800; color: var(--fraca); }
+/* dois progressos */
+.lados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 16px 0; } .lado { display: grid; justify-items: center; align-content: start; text-align: center; gap: 2px; } .lado .t-3 { overflow-wrap: anywhere; } .lado > .botao { margin-top: 12px; min-width: 112px; } .gente-lado { height: 120px; margin: 4px 0 8px; display: grid; place-items: center; } .gente-lado > .ic { width: 48px; height: 48px; color: var(--fraca); }
+/* conta */
+.conta { display: grid; gap: 24px; } .topo-conta { display: flex; align-items: center; gap: 16px; } .topo-conta > canvas { flex: none; } .topo-conta > div { min-width: 0; } .estado-nuvem { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: .875rem; color: var(--fraca); } .estado-nuvem .ic { width: 18px; height: 18px; }

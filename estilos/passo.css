@@ -1,0 +1,8 @@
+/* Folhas do ciclo: próximo passo, volta, conversa da semana e achados. Peças em estilo.css. */
+.passo-dentro { display: grid; gap: 16px; } .passo-dentro .centro { text-align: center; }
+.ev-numero { display: flex; align-items: baseline; gap: 8px; }
+.sete { display: grid; grid-template-columns: repeat(7, 1fr); max-width: 320px; margin-top: 16px; } .sete span { display: grid; justify-items: center; gap: 6px; font-size: .8125rem; font-weight: 700; color: var(--fraca); } .sete i { width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, var(--tinta) 9%, transparent); } .sete i.fez { background: var(--verde); }
+.ajuste { padding-top: 16px; border-top: 1px solid var(--linha); display: grid; gap: 4px; } .ajuste .opcoes { margin-top: 12px; }
+.achado { display: grid; place-items: center; } .achado canvas { width: 100%; height: 100%; image-rendering: pixelated; }
+.achado-novo { display: grid; justify-items: center; gap: 4px; text-align: center; padding: 8px 0; } .achado-novo .achado { margin-bottom: 12px; } .achado-novo .t-nota { max-width: 28ch; text-wrap: balance; min-height: 2.75rem; }
+.achados { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; } .achados button { height: 64px; display: grid; place-items: center; border-radius: var(--r2); } .achados button[aria-pressed=true] { background: var(--azul-fundo); }
