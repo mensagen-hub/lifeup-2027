@@ -1,5 +1,5 @@
 
-import { J, ROTAS, grava, vai, abre, $, ligaFx, fechaTopo, E, R, montaNav, erroGeral, atualizaClima, sinaliza, hoje, agora, visto, resumo, temNuvem, tem, usaDireitos, refaz, tarde, telaDeErro, quebrou } from './app.js';
+import { J, ROTAS, grava, vai, abre, $, ligaFx, fechaTopo, E, R, montaNav, erroGeral, atualizaClima, sinaliza, hoje, agora, visto, resumo, temNuvem, tem, usaDireitos, refaz, tarde, telaDeErro, quebrou, ficaNaCasa } from './app.js';
 import { aviso } from './base.js';
 import { temVolta, temProgresso } from '../nuvem/config.js';
 import { liga } from './som.js';
@@ -24,7 +24,7 @@ addEventListener('hashchange', async () => { if (!temConvite(location.hash)) ret
  
 const quando = (ok, faz) => { const f = setInterval(() => { if (ok()) { clearInterval(f); faz(); } }, 400); };
 async function abreTudo() {
-  const s = E.carregar(), sit = E.situacao(), href = location.href; if (s?.nome) grava(s, true); else if (s) J.s = s; if (temNuvem()) await direitos();
+  const s = E.carregar(), sit = E.situacao(), href = location.href; if (s?.nome) grava(ficaNaCasa(s), true); else if (s) J.s = s; if (temNuvem()) await direitos();
   
   const conta = temVolta(href) || temProgresso(href) || /^#(i|depois)=/.test(location.hash) ? await import('./conta.js').then(m => m.antesDeTudo(href)).catch(e => { console.error(e); return null; }) : null;
   if (temConvite(location.hash)) history.replaceState(history.state, '', location.pathname + location.search);

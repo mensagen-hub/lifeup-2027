@@ -1,12 +1,13 @@
 
 
-import { J, registra, h, ic, hoje, R, conclui, desfaz, alvoMeta, alvoHoje, premios, refaz, semXP, tarde, resumo, num, CENAS, E } from './app.js';
+import { J, registra, h, ic, grava, hoje, R, conclui, desfaz, alvoMeta, premios, refaz, semXP, tarde, resumo, num, CENAS, E } from './app.js';
 import { comFoco, troca, aviso, vibra, calmo } from './base.js';
 import { marcar, botao, palavra, folha, chip, tom, num as placar } from './pecas.js';
-import { ATALHOS, painel, atalhoDa, avulsa, foraDoPainel } from '../jogo/atalhos.js';
+import { ATALHOS, painel, atalhoDa, avulsa, foraDoPainel, oferta } from '../jogo/atalhos.js';
 import { leveDe, temLeve, estaLeve, naoHoje, achados, TOTAL_ACHADOS } from '../jogo/ciclo.js';
 import { corpo, coisa, ambiente } from './palco.js';
-import { CUIDADO, cartaoDeCuidado, escreveNome, escreveVarias } from './cuidados.js';
+import { CUIDADO, alvoDe, cartaoDeCuidado, escreveVarias, notaLeve } from './cuidados.js';
+import { escreveMeta } from './inicio.js';
 import { placarDeXP, POUSO } from './recompensa.js';
 import { riscos, lugares } from './altura.js';
 import { noTamanho, gruda } from './recorte.js';
@@ -89,10 +90,12 @@ registra('missoes', (el, op = {}) => {
     return t && h('div.cartao.ritmo', h('p.t3', t), !ferias && h('span.barra.verde', { 'aria-hidden': 'true', style: `--p:${Math.min(100, Math.round(n / k.semana.alvo * 100))}` }, h('span.trilho', h('i'))));
   }
   const passos = m => h('span.passos', { 'aria-hidden': 'true' }, Array.from({ length: m.semana.alvo }, (_, i) => h('i' + (i < m.semana.feitas ? '.ja' : ''))));
+   
+  const alvoNo = d => d === hoje() ? alvoDe : alvoMeta;
   function daMeta(m, d) {
     const k = m.meta, leve = d === hoje() && !m.feita && estaLeve(J.s, d) && temLeve(k), nao = d === hoje() && !m.feita && naoHoje(J.s, d).includes(k.id);
-    const nota = nao ? mini('Hoje não. Volta outro dia') : leve ? mini(`Semana leve: ${minuscula(leveDe(k))}`) : k.freq.tipo === 'unica' ? mini('Uma vez e pronto') : h('span.mini.com-passos', passos(m), m.semana.feitas ? `${extenso(m.semana.feitas)} de ${extenso(m.semana.alvo)}` : m.semana.alvo === 7 ? 'todo dia' : `${extenso(m.semana.alvo)} por semana`); nota.classList.add('nota');
-    const nome = nomeDaMeta(k); return fileira(quadroDe(k), nome, nota, clique(() => abreMeta(k)), anel(nome, m.feita, k.id, () => (d === hoje() ? alvoHoje : alvoMeta)(k), d), { 'data-foco': 'n' + k.id });
+    const nota = nao ? mini('Hoje não. Volta outro dia') : leve ? mini(`Semana leve: ${minuscula(leveDe(k))}`) : d === hoje() && !m.feita && !estaLeve(J.s, d) && notaLeve(k) ? mini(notaLeve(k)) : k.freq.tipo === 'unica' ? mini('Uma vez e pronto') : h('span.mini.com-passos', passos(m), m.semana.feitas ? `${extenso(m.semana.feitas)} de ${extenso(m.semana.alvo)}` : m.semana.alvo === 7 ? 'todo dia' : `${extenso(m.semana.alvo)} por semana`); nota.classList.add('nota');
+    const nome = nomeDaMeta(k); return fileira(quadroDe(k), nome, nota, clique(() => abreMeta(k)), anel(nome, m.feita, k.id, () => alvoNo(d)(k), d), { 'data-foco': 'n' + k.id });
   }
   const estado = m => m.estado === 'pausada' ? m.costume ? 'Virou costume' : 'Em pausa' : m.estado === 'feita' ? 'Concluída' : null, titulo = (t, lado) => h('div.secao', h('h2.t2', t), lado);
    
@@ -118,17 +121,18 @@ registra('missoes', (el, op = {}) => {
   function doDia(d, por) {
     const evs = por.get(d) || [], nome = e => nomeDoFeito(e) || nomeDaMeta(J.s.metas.find(m => m.id === e.m)) || 'Atividade', data = porExtenso(d), cabeca = (t, nota) => h('div.ev-cabeca', h('h2.t2', t), h('p.nota', nota)), xpDe = e => e.xp > 0 && h('span.xp', `+${e.xp} XP`), lista1 = (l, fim = xpDe) => l.length > 0 && h('ul.lista', l.map(e => { const id = cuidadoDe(e), m = J.s.metas.find(x => x.id === e.m), n = SEIS.has(e.m) ? CUIDADO[e.m].fez : nome(e); return fileira(id === 'outra' ? quadroDe(m || e) : quadroDoCuidado(id), n, id !== 'outra' && !SEIS.has(e.m) && mini(CUIDADO[id].nome), null, fim(e)); }));
     if (!marcavel(d)) return h('section.ev-dia', cabeca(`${maiuscula(D7[R.diaSemana(d)])}, ${data}`, `${R.emFerias(J.s, d) && !evs.length ? 'Férias. Descanso também conta.' : evs.length ? 'Guardado do jeito que foi.' : 'Dia livre. Também faz parte.'} Dá para anotar até ontem.`), lista1(evs));
-    const ms = R.missoesHoje(J.s, d), seis = painel(J.s, d, ms), fora = foraDoPainel(ms), outros = evs.filter(e => cuidadoDe(e) === 'outra' && !fora.some(m => m.meta.id === e.m));
+    const ms = R.missoesHoje(J.s, d), longe = d === hoje() ? naoHoje(J.s, d) : [], seis = painel(J.s, d, ms.filter(m => !longe.includes(m.meta.id))), alvo = alvoNo(d), fora = foraDoPainel(ms), outros = evs.filter(e => cuidadoDe(e) === 'outra' && !fora.some(m => m.meta.id === e.m));
     const toca = a => e => {
-      if (preso) return; const b = e.currentTarget, c = CUIDADO[a.id], quem = () => coisa(c.coisa);
-      if (a.feitos.length) { som('clique'); const f = folha({ titulo: c.nome, quem: quem(), corpo: h('ul.lista', a.feitos.map(x => { const t = SEIS.has(x.m) ? c.fez : nome(x); return h('li.linha', h('div.meio', h('span.t3', t), mini(`${maiuscula(quando(d))}${x.xp ? `. Valeu ${x.xp} XP` : ''}.`)), chip('Desfazer', () => { f.fecha(); desfaz(x.id); }, '.leve', { 'aria-label': `Desfazer: ${t}` })); })), acoes: a.pendentes.length > 0 ? botao(`Fiz também: ${minuscula(nomeDaMeta(a.pendentes[0].meta))}`, () => { f.fecha(); marca(b, alvoMeta(a.pendentes[0].meta), d, nomeDaMeta(a.pendentes[0].meta)); }) : botao('Certo', () => f.fecha()) }); return; }
-      if (a.pendentes.length > 1) { som('clique'); const f = folha({ titulo: 'Qual delas foi?', quem: quem(), corpo: h('ul.lista', [...a.pendentes.map(m => [quadroDe(m.meta), nomeDaMeta(m.meta), null, () => marca(b, alvoMeta(m.meta), d, nomeDaMeta(m.meta))]), [h('span.coisa', ic('mais')), ...c.outra, () => marca(b, avulsa(a), d, c.nome)]].map(([q, t, nota, faz]) => h('li', h('button.linha', { onclick: () => { f.fecha(); faz(); } }, q, h('span.meio', h('span.t3', t), nota && mini(nota)))))), acoes: palavra('Agora não', () => f.fecha()) }); return; }
-      const m = a.pendentes[0]?.meta; marca(b, m ? alvoMeta(m) : avulsa(a), d, m ? nomeDaMeta(m) : c.nome);
+      if (preso) return; const b = e.currentTarget, c = CUIDADO[a.id], quem = () => coisa(c.coisa), ps = oferta(J.s, d, a, d !== hoje()).abertas, leve = d === hoje() && a.feitos.find(x => x.l && J.s.metas.some(m => m.id === x.m && m.estado === 'ativa'));
+      if (a.feitos.length) { som('clique'); const f = folha({ titulo: c.nome, quem: quem(), corpo: h('ul.lista', a.feitos.map(x => { const t = SEIS.has(x.m) ? c.fez : nome(x); return h('li.linha', h('div.meio', h('span.t3', t), mini(`${maiuscula(quando(d))}${x.xp ? `. Valeu ${x.xp} XP` : ''}.`)), chip('Desfazer', () => { f.fecha(); desfaz(x.id); }, '.leve', { 'aria-label': `Desfazer: ${t}` })); })), acoes: [a.pendentes.length > 0 && botao(`Fiz também: ${minuscula(nomeDaMeta(a.pendentes[0].meta))}`, () => { f.fecha(); marca(b, alvo(a.pendentes[0].meta), d, nomeDaMeta(a.pendentes[0].meta)); }),
+          leve && botao('Fiz inteira', () => { const m = J.s.metas.find(m => m.id === leve.m); f.fecha(); grava(R.desfazer(J.s, leve.id).save, true); marca(b, alvoMeta(m), d, nomeDaMeta(m)); }, a.pendentes.length ? '.segundo' : ''), !leve && !a.pendentes.length && botao('Certo', () => f.fecha())] }); return; }
+      if (ps.length > 1) { som('clique'); const f = folha({ titulo: 'Qual delas foi?', quem: quem(), corpo: h('ul.lista', [...ps.map(m => [quadroDe(m.meta), nomeDaMeta(m.meta), d === hoje() && notaLeve(m.meta), () => marca(b, alvo(m.meta), d, nomeDaMeta(m.meta))]), [h('span.coisa', ic('mais')), ...c.outra, () => marca(b, avulsa(a), d, c.nome)]].map(([q, t, nota, faz]) => h('li', h('button.linha', { onclick: () => { f.fecha(); faz(); } }, q, h('span.meio', h('span.t3', t), nota && mini(nota)))))), acoes: palavra('Agora não', () => f.fecha()) }); return; }
+      const m = ps[0]?.meta; marca(b, m ? alvo(m) : avulsa(a), d, m ? nomeDaMeta(m) : c.nome);
     };
     const cartoes = seis.map(a => {
-      const k = cartaoDeCuidado(a.id, { onclick: toca(a) }), feito = a.feitos.length > 0, n = a.pendentes.length, m = a.pendentes[0]?.meta, dele = m || (feito && J.s.metas.find(x => x.id === a.feitos.at(-1).m)), vale = m ? a.pendentes[0].xp : R.valorCtx(J.s, d, avulsa(a)).xp;
-      k.b.classList.toggle('feito', feito); k.b.classList.toggle('resta', feito && n > 0); k.b.setAttribute('aria-pressed', String(feito)); k.xp.textContent = feito ? '' : vale ? `+${vale} XP` : ''; k.dito.textContent = feito && n ? n === 1 ? 'Falta uma' : `Faltam ${n}` : 'Feito'; k.nota = () => n > 1 ? escreveVarias(k.meta, a.pendentes.map(p => nomeDaMeta(p.meta))) : dele ? escreveNome(k.meta, dele.nome, dele.ref) : k.meta.textContent = k.c.curta; k.nota();
-      k.b.setAttribute('aria-label', `${k.c.nome}${n > 1 ? `: ${extenso(n)} metas` : dele ? ': ' + nomeDaMeta(dele) : ''}. ${feito ? 'Feito. Tocar para ver ou desfazer' : 'Tocar para anotar'}`); return k;
+      const k = cartaoDeCuidado(a.id, { onclick: toca(a) }), feito = a.feitos.length > 0, { abertas, m, leve, xp } = oferta(J.s, d, a, d !== hoje()), n = abertas.length, dele = m?.meta || (feito && J.s.metas.find(x => x.id === a.feitos.at(-1).m));
+      k.b.classList.toggle('feito', feito); k.b.classList.toggle('resta', feito && n > 0); k.b.setAttribute('aria-pressed', String(feito)); k.xp.textContent = feito || !xp ? '' : `+${xp} XP`; k.dito.textContent = feito && n ? n === 1 ? 'Falta uma' : `Faltam ${n}` : 'Feito'; k.nota = () => n > 1 ? escreveVarias(k.meta, abertas.map(p => nomeDaMeta(p.meta))) : dele ? escreveMeta(k.meta, dele, leve) : k.meta.textContent = k.c.curta; k.nota();
+      k.b.setAttribute('aria-label', `${k.c.nome}${n > 1 ? `: ${extenso(n)} metas` : dele ? ': ' + nomeDaMeta(dele) + (leve ? `, versão leve, ${minuscula(leveDe(dele))}` : '') : ''}. ${feito ? 'Feito. Tocar para ver ou desfazer' : 'Tocar para anotar'}`); return k;
     }); requestAnimationFrame(() => { for (const k of cartoes) if (k.b.isConnected) k.nota(); });   
     return h('section.ev-dia', cabeca(d === hoje() ? `Hoje, ${data}` : `Ontem, ${data}`, R.emFerias(J.s, d) && !evs.length ? 'Férias. Descanse.' : 'Faltou anotar? Toque no que você fez.'), h('div.grade', cartoes.map(k => k.b)), fora.length > 0 && h('ul.lista', fora.map(m => daMeta(m, d))), lista1(outros, e => anel(nome(e), true, e.m, null, d)));
   }

@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2tVQuVIT9z6CBTDebyQR2qnh1/5lHsksN2Ql4wGw+Es='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' blob: data: https://api.open-meteo.com https://air-quality-api.open-meteo.com https://geocoding-api.open-meteo.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Rr0aEZTAt5Y9yn3Kr6VFkgA9X0XfGuN09qaSN/BiGU4='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' blob: data: https://api.open-meteo.com https://air-quality-api.open-meteo.com https://geocoding-api.open-meteo.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>LIFE UP 2027: o jogo de cuidar de você</title>
 <meta name="description" content="Um jogo de hábitos: beba água, durma, se mexa. Seu personagem cresce junto. De graça, no navegador.">
@@ -19,7 +19,9 @@ function diz(t){var c=d.getElementById('carrega'),p,b;if(!c)return;if(c.classNam
 function pronto(f){d.readyState==='loading'?d.addEventListener('DOMContentLoaded',f):f()}
 W.abreDeNovo=function(){var n=2;if(foi)return foi>1;if(navigator.onLine!==false)try{n=+sessionStorage.getItem('tentou')||0;sessionStorage.setItem('tentou',n+1)}catch(e){n=2}if(n<2){foi=2;r.dataset.volta='';setTimeout(function(){location.reload()},1000+Math.random()*2000);return true}foi=1;return false};
 function falhou(folha){if(W.abreDeNovo())return;if(folha)r.dataset.volta='';else if(r.dataset.ligou!==undefined)return;pronto(function(){diz(navigator.onLine===false?'Falta internet para abrir o jogo.':'A internet piscou.')})}
-W.addEventListener('error',function(e){var x=e.target,q=x&&x.tagName;if(q==='LINK'&&x.rel==='stylesheet'&&/^estil/.test(x.getAttribute('href')))return falhou(1);if(r.dataset.ligou===undefined&&(q==='SCRIPT'||!q&&e.error))falhou()},true);
+// só arquivo do jogo conta: navegador de aplicativo põe programa dele na página, e o erro dele não pode recarregar o jogo
+function nosso(u){return (u||'').indexOf(new URL('js/',location.href).href)===0}
+W.addEventListener('error',function(e){var x=e.target,q=x&&x.tagName;if(q==='LINK'&&x.rel==='stylesheet'&&/^estil/.test(x.getAttribute('href')))return falhou(1);if(r.dataset.ligou===undefined&&nosso(q==='SCRIPT'?x.src:q?'':e.filename))falhou()},true);
 W.addEventListener('online',function(){var c=d.getElementById('carrega');if(c&&c.className.indexOf('parou')>0)location.reload()});
 setTimeout(function(){if(!foi)diz('A internet está devagar.')},20000);
 // a hora do dia pinta a primeira tela antes de qualquer módulo; as regras são as de js/ui/hora.js

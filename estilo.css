@@ -9,7 +9,8 @@
 /* ---------- 2 · MEDIDA ---------- */
 :root {
   --letra: Jakarta, ui-rounded, system-ui, sans-serif;
-  --margem: 20px; --toque: 44px; --cima: env(safe-area-inset-top, 0px); --baixo: env(safe-area-inset-bottom, 0px);
+  --margem: 20px; --toque: 44px; --cima: env(safe-area-inset-top, 0px); --baixo: env(safe-area-inset-bottom, 0px); --esq: env(safe-area-inset-left, 0px); --dir: env(safe-area-inset-right, 0px);   /* o recorte e a faixa de gesto; --esq e --dir só com o celular deitado */
+  --altura: calc(100dvh - var(--cima) - max(0px, var(--baixo) - 6px));                    /* a altura da tela menos o recorte e o que o menu cresce por causa da faixa de gesto. Sem recorte é a própria tela */
   --topo-ar: 8px; --topo-alto: 48px;                                                    /* o cabeçalho é um só: o ar acima dele e a altura da linha. O centro do título fica no mesmo ponto em toda tela */
   --v1: 4px; --v2: 8px; --v3: 12px; --v4: 16px; --v5: 24px; --v6: 32px;                 /* vãos */
   --canto-p: 12px; --canto-m: 16px; --canto-g: 20px; --canto-x: 28px; --redondo: 99px;  /* miúdo · botão e campo · cartão · folha · pílula */

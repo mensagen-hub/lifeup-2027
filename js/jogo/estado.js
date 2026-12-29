@@ -14,7 +14,7 @@ export function novo(dia = diaDe(new Date())) {
   return {
     v: 1, id: idCurto(), criado: dia, nome: '', visual: {}, equip: {}, inv: [], metas: [], eventos: [], gasto: 0, bonus: [], conquistas: {}, chefes: {},
     config: { humor: 'divertido', som: true, vibra: true, menosMov: false, lembretes: false, cidade: null, lat: null, lon: null, aniversario: null, pagamento: null, restricoes: [], tempo: 'normal' },
-    amigos: [], desafios: [], cenario: null, titulo: null, visto: {}, ferias: [], pets: {}, favoritos: [], desejos: [],
+    amigos: [], desafios: [], cenario: null, titulo: null, visto: { mudou27: 1 }, ferias: [], pets: {}, favoritos: [], desejos: [],
   };
 }
 

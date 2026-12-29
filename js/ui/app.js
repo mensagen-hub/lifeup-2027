@@ -3,7 +3,6 @@ import * as R from '../jogo/regras.js';
 import * as E from '../jogo/estado.js';
 import * as M from '../jogo/motor.js';
 import * as K from '../jogo/colecao.js';
-import { estaLeve } from '../jogo/ciclo.js';
 import * as C from '../jogo/clima.js';
 import { MODELOS } from '../jogo/modelos.js';
 import { ITENS, ITEM } from '../arte/catalogo.js';
@@ -48,6 +47,8 @@ export const petAtual = () => { const id = vestido().pet; if (!id) return null; 
 export const CENAS = [['quarto', 'Meu quarto', 1], ['quarto2', 'Quarto renovado', 5], ['ape', 'Studio com vista', 10], ['cobertura', 'Apê com varanda', 20], ['estudio', 'Loft', 30], ['mata', 'Casa na mata', 40], ['cidade', 'Cobertura com piscina', 50], ['estacao', 'Casa do futuro', 75], ['lenda', 'Ilha flutuante', 100]].map(([id, nome, nivel]) => ({ id, nome, nivel }));
 export const melhorCena = n => CENAS.findLast(c => c.nivel <= n)?.id || 'quarto';
 export const cenaAtual = () => mostrado().cenario || melhorCena(resumo().nivel);
+ 
+export const ficaNaCasa = s => { if (!s?.nome || s.visto.mudou27) return s; const m = melhorCena(R.resumo(s, hoje()).nivel), muda = !s.cenario && !m.startsWith('quarto'); return { ...s, cenario: muda ? m : s.cenario, visto: { ...s.visto, mudou27: muda ? 'casa' : 1 } }; };   
 
 
 
@@ -107,7 +108,6 @@ export const pontos = () => pontoNa('missoes', !!J.s?.visto.novas?.length, 'Evol
 
  
  
-export const alvoHoje = m => ({ ...alvoMeta(m), ...(estaLeve(J.s, hoje()) && { leve: true }) });
 export const alvoMeta = m => ({ t: 'meta', id: m.id, tag: m.tag ?? MODELOS.find(x => x.id === m.ref)?.tag, sinais: sinais() });
 export const alvoCtx = m => ({ t: 'ctx', id: m.id, nome: m.nome, xp: m.xp, tag: m.tag, cat: m.cat, sinais: sinais() });
 export function sinais(extra = {}) { const c = contexto(); return { hora: c.hora, clima: c.clima.fonte === 'estimado' ? {} : c.clima, ...(c.evento && { evento: c.evento }), ...extra }; }

@@ -1,13 +1,13 @@
 
 import { J, grava, visto, registra, h, ic, contexto, resumo, hoje, R, M, K, conclui, sinais, premios, sinaliza, vai, abre, petAtual, aoMudar, temJanela, vesteHora, desfaz, cenaAtual, tarde, levar, pontoNa, ITEM, E } from './app.js';
 import { troca, vibra, aviso, le, calmo, falante, cabeInteiro, letraGrande } from './base.js';
-import { painel, foraDoPainel, avulsa, atalhoDa, fechou } from '../jogo/atalhos.js';
+import { painel, foraDoPainel, avulsa, atalhoDa, fechou, oferta, nomeLeve } from '../jogo/atalhos.js';
 import { proximoPasso, naoHoje, achadoNovo, amanhaTem, conversa, estaLeve, leveDe, momentoDe } from '../jogo/ciclo.js';
 import { nomeDaMeta } from '../jogo/modelos.js';
 import { carregaTextos, temTextos } from '../jogo/textos.js';
 import { horaAgora, aoMudarHora } from './hora.js';
 import { cena } from './palco.js';
-import { CUIDADO, alvoDe, suave, vale as rende, cartaoDeCuidado, escreveNome, escreveVarias } from './cuidados.js';
+import { CUIDADO, alvoDe, cartaoDeCuidado, escreveNome, escreveVarias } from './cuidados.js';
 import { placarDeXP, papelada, POUSO } from './recompensa.js';
 import * as F from './frases.js';
 import { chip } from './pecas.js';
@@ -18,6 +18,8 @@ import { estilo } from './estilo.js';
 const anota = t => { if (t) visto({ falas: [...(J.s.visto.falas || []).filter(x => x !== t), t].slice(-20) }); return t; };
  
 export function fala(gatilho, n = 0, cabe = 999, evita = null) { return temTextos() ? anota(M.fala(contexto(), J.s, gatilho, n, x => x.length <= cabe && !evita?.test(x))) : ''; }
+ 
+export function escreveMeta(e, meta, leve) { const t = leve && curto(nomeLeve(meta)); if (t && e.clientWidth) { e.textContent = t; if (cabeInteiro(e)) return; } escreveNome(e, meta.nome, meta.ref, leve ? ', leve' : ''); }
 const uma = (lista, cabe) => F.escolhe(lista, J.s.visto.falas || [], cabe), frase = (lista, cabe) => anota(uma(lista, cabe)), OI = { madrugada: 'Boa madrugada', manha: 'Bom dia', tarde: 'Boa tarde', noite: 'Boa noite' };
  
 const LINHA = innerWidth < 360 ? 34 : 40, COM_BOTAO = 28, CURTINHA = 17, SAUDA = /^(bom dia|boa (tarde|noite|madrugada)|oi|olá)\b/i, PERGUNTA = 'O que você fez por você hoje?', FECHADO = { tudo: 'Por hoje, missão cumprida.', seis: 'Os seis de hoje, feitos.' };
@@ -66,7 +68,7 @@ registra('inicio', (el, op = {}) => {
   
   const abreAchado = () => folhas().then(m => m.mostraAchado());
   function novidade() {
-    const dia = hoje(), v = J.s.visto, pet = petAtual()?.nome || 'Seu pet', g = v.presente === 'novo' && presente(dia); if (g) return g; if (achadoNovo(J.s, dia)) return { texto: `${pet === 'Upa' ? 'A Upa' : pet} achou uma coisa.`, acao: 'Ver', faz: abreAchado }; if (papo) return { texto: 'Como foi sua semana?', acao: 'Ver', faz: () => folhas().then(m => { if (papo) m.conversaDaSemana(papo); papo = null; }) };
+    const dia = hoje(), v = J.s.visto, pet = petAtual()?.nome || 'Seu pet', g = v.presente === 'novo' && presente(dia); if (g) return g; if (J.s.cenario && (v.mudou27 === 'casa' || v.mudou27 === dia)) { if (v.mudou27 !== dia) visto({ mudou27: dia }); return { texto: ['Você voltou para a sua casa.', 'De volta à sua casa.'], acao: 'Trocar', faz: () => { visto({ mudou27: 1 }); vai('personagem', { aba: 'cenarios' }); } }; } if (seis.some(a => a.feitos.length)) { const l = levar(); if (l) return l; } if (achadoNovo(J.s, dia)) return { texto: `${pet === 'Upa' ? 'A Upa' : pet} achou uma coisa.`, acao: 'Ver', faz: abreAchado }; if (papo) return { texto: 'Como foi sua semana?', acao: 'Ver', faz: () => folhas().then(m => { if (papo) m.conversaDaSemana(papo); papo = null; }) };
     const novas = v.novas || [], q = novas.length && R.CONQUISTAS.find(x => x.id === novas.at(-1)); if (q) return { texto: novas.length > 1 ? `${maiuscula(extenso(novas.length))} medalhas novas.` : `Medalha: ${q.nome}.`.length <= COM_BOTAO ? `Medalha: ${q.nome}.` : 'Tem medalha nova.', acao: 'Ver', faz: () => abre('medalhas', 'conquistas') };
     if (completo) return null; if (R.emFerias(J.s, dia)) return { texto: ateQuando(dia) };
     const c = doChefe(dia); if (c) return c;
@@ -78,9 +80,12 @@ registra('inicio', (el, op = {}) => {
   }
    
   function doChefe(dia) {
-    const c = R.chefeDoMes(J.s, dia), mes = dia.slice(0, 7), v = J.s.visto, ver = k => () => { if (k) visto({ [k]: mes }); abre('chefe', 'abreChefe'); }, umDia = (k, texto) => { if ((v[k] || '').startsWith(mes) && v[k] !== dia) return null; if (v[k] !== dia) visto({ [k]: dia }); return { texto, acao: 'Ver', faz: ver(k) }; };
-    if (c.venceu || c.falta <= 0) return null; if (c.falta <= 3 && c.golpes) return { texto: c.falta === 1 ? 'Um golpe e o chefe cai.' : `${maiuscula({ 2: 'dois', 3: 'três' }[c.falta])} golpes e o chefe cai.`, acao: 'Ver', faz: ver() };
-    if (J.s.criado !== dia && J.s.eventos.length && (!c.golpes || v.chefeNovo === dia)) return umDia('chefeNovo', [`${c.nome} chegou.`, 'O chefe do mês chegou.']); return c.pct >= .5 ? umDia('chefeMeio', 'Metade do chefe já foi.') : null;
+    const c = R.chefeDoMes(J.s, dia), mes = dia.slice(0, 7), v = J.s.visto, ja = k => (v[k] || '').startsWith(mes), ver = k => () => { if (k) visto({ [k]: mes }); abre('chefe', 'abreChefe'); }, umDia = (k, texto) => { if (ja(k) && v[k] !== dia) return null; if (v[k] !== dia) visto({ [k]: dia }); return { texto, acao: 'Ver', faz: ver(k) }; };
+    if (c.venceu || c.falta <= 0) return null;
+    
+    if (J.s.criado !== dia && J.s.eventos.length && (v.chefeNovo === dia || !ja('chefeNovo') && !ja('chefeMeio'))) return umDia('chefeNovo', [`${c.nome} chegou.`, 'O chefe do mês chegou.']);
+    if (c.falta <= 3 && c.golpes) return { texto: c.falta === 1 ? 'Um golpe e o chefe cai.' : `${maiuscula({ 2: 'dois', 3: 'três' }[c.falta])} golpes e o chefe cai.`, acao: 'Ver', faz: ver() };
+    return c.pct >= .5 ? umDia('chefeMeio', 'Metade do chefe já foi.') : null;
   }
    
   function presente(dia) {
@@ -114,7 +119,7 @@ registra('inicio', (el, op = {}) => {
   function toca(id, quando = performance.now()) {
     paga(); const a = seis.find(x => x.id === id), k = cartao(id), feito = a.estado === 'feito', perto = quando - k.ult < (a.feitos.length ? 900 : 620); k.ult = quando; if (perto || temJanela()) return;
     if (feito) { const e = a.feitos.at(-1); som('clique'); return diz([uma(F.JA, COM_BOTAO), 'Já contou hoje.'], 6000, [['Desfazer', () => volta(e.id), 'fala'], ['Ver', () => { som('clique'); tarde(registro).then(m => m.detalhe(seis.find(x => x.id === id), faz), () => {}); }, 'verfeito', `Ver o que você fez em ${CUIDADO[id].nome}`]]); }
-    const ps = abertas(a); if (ps.length > 1) { som('clique'); registro().then(m => m.qualDelas(a, faz)); return; } depois(k, () => ps.length ? faz(alvoDe(ps[0].meta), a) : faz(avulsa(a)));
+    const ps = oferta(J.s, hoje(), a).abertas; if (ps.length > 1) { som('clique'); registro().then(m => m.qualDelas(a, faz)); return; } depois(k, () => ps.length ? faz(alvoDe(ps[0].meta), a) : faz(avulsa(a)));
   }
    
   let devendo = null, reagiu = ''; const paga = () => { const f = devendo; devendo = null; f?.(); }, ultimaHora = () => { if (!document.hidden && !devendo) return; paga(); E.descarrega(); };
@@ -135,11 +140,12 @@ registra('inicio', (el, op = {}) => {
    
   function responde(alvo, tocado, r, meta, a, foraDaMeta) {
     const ev = r.evento, id = a?.id || '', qual = tocado && meta && nomeDaMeta(meta), vezes = meta ? J.s.eventos.filter(e => e.m === meta.id).length : 0, nova = vezes <= F.VEZES, unico = r.ganhos.retorno ? F.VOLTOU[0] : J.s.eventos.length === 1 ? F.ESTREIA : null, seis6 = seis.every(x => x.feitos.length) && !completo;
-    const seu = meta && nova ? alvo.leve ? `${curto(nomeDaMeta(meta))}, leve: contou` : passado(curto(meta.nome)) || (qual ? `${curto(qual)}: feito` : '') : meta ? passado(curto(meta.nome)) : '', roda = cabe => uma(F.roda(id, seu && !nova && `${seu}.`), cabe);   
+    const fiz = meta && passado(curto(alvo.leve ? nomeLeve(meta) : meta.nome)), seu = fiz || (meta && nova ? alvo.leve ? `${curto(nomeDaMeta(meta))}, leve: contou` : qual ? `${curto(qual)}: feito` : '' : ''), roda = cabe => uma(F.roda(id, seu && !nova && `${seu}.`), cabe);   
     const outraCoisa = qual && !unico && !J.s.eventos.some(e => e.id === `${hoje()}:${tocado.id}`) && (() => { som('clique'); xp.cala(); grava(R.desfazer(J.s, ev.id).save, true); solta(); faz(avulsa(tocado), null, true); });
     const frases = foraDaMeta ? F.FORA_DA_META(minuscula(CUIDADO[id].nome)) : unico ? [unico] : F.SEM_XP[ev.z] || [ev.q === 0 ? 'Um pouquinho já conta.' : seis6 ? fechou(J.s, hoje(), doDiaTodo()) === 'tudo' ? uma(F.FECHOU, COM_BOTAO) : F.OS_SEIS : seu && nova ? `${seu}.` : roda(outraCoisa ? CURTINHA : COM_BOTAO), roda(CURTINHA), 'Contou.'];   
-    const poe = nome => diz(frases, qual ? 8000 : 5200, [['Desfazer', () => volta(ev.id), 'fala'], nome && [nome, outraCoisa, 'outracoisa', `${nome}. Contar só como ${minuscula(CUIDADO[tocado.id].nome)}`]].filter(Boolean)); let saiu;
-    for (const nome of outraCoisa ? ['Não era a meta', 'Fora da meta', 'Não era', ...(nova && innerWidth >= 380 ? [] : [null])] : [null]) { saiu = poe(nome); if (saiu?.textContent === frases[0]) break; } anota(saiu?.textContent);
+    const poe = (frase, nome) => diz(frase, qual ? 8000 : 5200, [['Desfazer', () => volta(ev.id), 'fala'], nome && [nome, outraCoisa, 'outracoisa', `${nome}. Contar só como ${minuscula(CUIDADO[tocado.id].nome)}`]].filter(Boolean)); let saiu;
+    
+    procura: for (const f of frases.filter(Boolean)) for (const nome of outraCoisa ? ['Não era a meta', 'Fora da meta', 'Não era'] : [null]) { saiu = poe(f, nome); if (!saiu || cabeInteiro(saiu)) break procura; } anota(saiu?.textContent);
   }
    
   const DE_ONDE = { conquista: 'da medalha', chefe: 'do chefe', meta: 'da meta', retorno: 'pela volta', completo: 'de bônus do dia' }, origens = (rs, total) => { const L = Object.entries(DE_ONDE).map(([t, de]) => { const q = rs.filter(x => x.tipo === t && x.xp > 0); return [q.reduce((n, x) => n + x.xp, 0), t === 'conquista' && q.length > 1 ? 'das medalhas' : de]; }).filter(x => x[0]); return L.reduce((n, x) => n + x[0], 0) === total ? L : [[total, 'de prêmio']]; };
@@ -161,15 +167,15 @@ registra('inicio', (el, op = {}) => {
   function chegaPet() { if (J.s.visto.upa || !J.s.eventos.length || !J.s.inv.includes('caramelo')) return false; grava(K.cuidaPets(J.s, hoje()), true); mundo(); p.faz('festa'); setTimeout(() => vale && folhas().then(m => vale && m.chegou()), calmo() ? 0 : 900); return true; }
 
    
-  const doDiaTodo = () => { const fora = naoHoje(J.s, hoje()); return ms.filter(m => !fora.includes(m.meta.id)); }, abertas = a => a.pendentes.filter(m => !a.feitos.length || !m.opcional);
+  const doDiaTodo = () => { const fora = naoHoje(J.s, hoje()); return ms.filter(m => !fora.includes(m.meta.id)); };
   function pinta() {
     const dia = hoje(), fora = naoHoje(J.s, dia); ms = R.missoesHoje(J.s, dia); px = proximoPasso(J.s, dia, ctx.hora, ms); seis = painel(J.s, dia, ms.filter(m => !fora.includes(m.meta.id)));
     const largura = cartoes.map(k => k.meta.clientWidth);   
     seis.forEach((a, i) => {
-      const k = cartoes[i], feito = a.feitos.length > 0, ps = abertas(a), n = ps.length, m = ps[0]?.meta, resta = feito && n > 0, dele = m ?? (feito ? J.s.metas.find(x => x.id === a.feitos.at(-1).m) : null), quanto = m ? rende(ps[0]) : R.valorCtx(J.s, dia, avulsa(a)).xp, nome = nomeDaMeta(m ?? dele), leve = !!m && suave();
+      const k = cartoes[i], feito = a.feitos.length > 0, { abertas: ps, m: vez, leve, xp: quanto } = oferta(J.s, dia, a), n = ps.length, m = vez?.meta, resta = feito && n > 0, dele = m ?? (feito ? J.s.metas.find(x => x.id === a.feitos.at(-1).m) : null), nome = nomeDaMeta(dele);
       k.b.classList.toggle('feito', feito); k.b.classList.toggle('resta', resta); k.b.classList.toggle('sua', !!nome); k.b.setAttribute('aria-pressed', String(feito && !resta)); if (!feito) k.xp.textContent = quanto ? `+${quanto} XP` : 'Por você'; k.dito.textContent = resta ? n === 1 ? 'Falta uma' : `Faltam ${n}` : 'Feito';
-      const nomes = ps.map(x => nomeDaMeta(x.meta)), chave = [n > 1 ? nomes : nome, leve, largura[i], document.fonts?.status, px?.meta.id === m?.id].join('|'); if (k.chave !== chave) { k.chave = chave; n > 1 ? escreveVarias(k.meta, nomes) : nome ? comHora(k.meta, m, nome, dele.ref, leve) : k.meta.textContent = k.c.curta; }
-      k.b.setAttribute('aria-label', `${k.c.nome}${n > 1 ? `: ${extenso(n)} metas hoje, ${lista(nomes)}` : nome ? ': ' + nome + (leve ? `, versão leve, ${minuscula(leveDe(m))}` : '') : ''}. ${n > 1 ? 'Tocar para escolher qual' : resta ? `Uma feita, falta esta. Vale ${quanto} XP` : feito ? 'Feito. Tocar para ver ou desfazer' : quanto ? `Vale ${quanto} XP` : 'Vale pelo cuidado'}`);
+      const nomes = ps.map(x => nomeDaMeta(x.meta)), chave = [n > 1 ? nomes : nome, leve, largura[i], document.fonts?.status, px?.meta.id === m?.id].join('|'); if (k.chave !== chave) { k.chave = chave; n > 1 ? escreveVarias(k.meta, nomes) : nome ? comHora(k.meta, m, dele, leve) : k.meta.textContent = k.c.curta; }
+      k.b.setAttribute('aria-label', `${k.c.nome}${n > 1 ? `: ${extenso(n)} metas hoje, ${lista(nomes)}` : nome ? ': ' + nome + (leve ? `, versão leve, ${minuscula(leveDe(dele))}` : '') : ''}. ${n > 1 ? 'Tocar para escolher qual' : resta ? `Uma feita, falta esta. Vale ${quanto} XP` : feito ? 'Feito. Tocar para ver ou desfazer' : quanto ? `Vale ${quanto} XP` : 'Vale pelo cuidado'}`);
     });
     if (completo && !seis.every(a => a.feitos.length)) vira(false); pergunta.textContent = completo ? FECHADO[fechou(J.s, dia, doDiaTodo())] || FECHADO.seis : PERGUNTA;   
     
@@ -182,7 +188,7 @@ registra('inicio', (el, op = {}) => {
     const nomes = getComputedStyle(outra).display === 'flex' ? ['Outra atividade:', 'Outras:'] : ['Outra atividade'], L2 = []; for (let k = N; k > 0; k--) { for (const n of nomes) L2.push([n, partes(k)]); if (k === N && nomes[1]) L2.push(['', partes(k)]); } L2.some(tenta);
   }
    
-  function comHora(e, meta, nome, ref, leve) { const k = meta && !leve && momentoDe(meta), q = k && ctx.hora < k.de && ctx.hora >= 5 ? DEPOIS[k.id] : meta && px?.meta.id === meta.id && k ? 'agora' : ''; if (q && e.clientWidth) { e.textContent = `${curto(nome)} ${q}`; if (cabeInteiro(e)) return; } escreveNome(e, nome, ref, leve ? ', leve' : ''); }
+  function comHora(e, meta, dele, leve) { const k = meta && !leve && momentoDe(meta), q = k && ctx.hora < k.de && ctx.hora >= 5 ? DEPOIS[k.id] : meta && px?.meta.id === meta.id && k ? 'agora' : ''; if (q && e.clientWidth) { e.textContent = `${curto(nomeDaMeta(dele))} ${q}`; if (cabeInteiro(e)) return; } escreveMeta(e, dele, leve); }
    
   function acomoda() { lugar.style.removeProperty('--lugar'); if (!letraGrande() || !el.isConnected) return; const falta = cartoes[1].b.getBoundingClientRect().bottom + 8 + el.scrollTop - el.getBoundingClientRect().bottom; if (falta > 0) lugar.style.setProperty('--lugar', Math.max(120, lugar.offsetHeight - falta) + 'px'); }
   

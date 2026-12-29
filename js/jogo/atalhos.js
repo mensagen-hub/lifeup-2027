@@ -1,7 +1,7 @@
 
-import { MODELOS } from './modelos.js';
+import { MODELOS, nomeDaMeta } from './modelos.js';
 import * as R from './regras.js';
-import { pequena } from './ciclo.js';
+import { pequena, valeHoje, temLeve, leveDe } from './ciclo.js';
 
  
 export const ATALHOS = [
@@ -34,6 +34,14 @@ export function painel(save, dia, ms = R.missoesHoje(save, dia)) {
   const evs = save.eventos.filter(e => e.d === dia), doEv = e => { if (e.z === 'limite' && !ATALHOS.some(a => a.id === e.m)) return null;   const m = e.t === 'meta' && save.metas.find(x => x.id === e.m); return m ? atalhoDa(m) : ATALHOS.some(a => a.id === e.m) ? e.m : DA_TAG[e.tag] ?? null; };
   return ATALHOS.map(a => { const pendentes = ms.filter(m => !m.feita && atalhoDa(m.meta) === a.id), feitos = evs.filter(e => doEv(e) === a.id); return { ...a, pendentes, feitos, estado: !feitos.length ? 'livre' : pendentes.some(m => !m.opcional) ? 'parte' : 'feito' }; });
 }
+
+
+export function oferta(save, dia, a, ontem = false) {
+  const abertas = a.pendentes.filter(m => !a.feitos.length || !m.opcional), m = abertas[0] ?? null, leve = m ? !ontem && pequena(save, dia) : !!a.feitos.at(-1)?.l;
+  return { abertas, m, leve, xp: !m ? R.valorCtx(save, dia, avulsa(a)).xp : ontem ? m.xp : valeHoje(save, dia, m) };
+}
+ 
+export const nomeLeve = meta => { const nome = nomeDaMeta(meta), l = temLeve(meta) ? leveDe(meta) : ''; return l !== nome && l.split(' ')[0] === nome.split(' ')[0] ? l : ''; };
  
 export const foraDoPainel = ms => ms.filter(m => !atalhoDa(m.meta));
  

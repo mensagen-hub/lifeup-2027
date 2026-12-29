@@ -57,9 +57,9 @@ const tipoDe = t => { t = ANTIGO[t] || t; return TIPO[t] ? t : 'visual'; };
  
  
 const PLANTA = {
-  stories: { nome: [8, 20], frase: [8, 26, 84, 40, 11.6], casa: [101, -2.3, 45], solto: [90, 10, 56], disco: [50.4, 136, 74], objeto: [80, 150, 34], marca: [8, 8.6, 42], qr: [7, 6] },
-  retrato: { nome: [7, 10.6], frase: [7, 16, 86, 23, 9.6], casa: [80, 8.6, 20.5], solto: [66, 20.5, 30.8], disco: [50, 89.5, 58], objeto: [84, 96, 26], marca: [7, 7.4, 36], qr: [6, 5] },
-  quadrado: { nome: [6.5, 10.5], frase: [6.5, 16.4, 33, 46, 6.7], casa: [68, 29.6, 9], solto: [74, 37.5, 6], disco: [70.5, 71.5, 50], objeto: [88, 84, 21], marca: [6.5, 7.6, 32], qr: [6.5, 6.5, 'esquerda'] },
+  stories: { nome: [8, 20], frase: [8, 26, 84, 40, 11.6], casa: [96, -1.2, 45.5], solto: [90, 10, 53], disco: [50.4, 133, 74], objeto: [80, 150, 34], marca: [8, 8.6, 42], qr: [7, 6] },
+  retrato: { nome: [7, 10.6], frase: [7, 16, 86, 23, 9.6], casa: [74, 6, 21], solto: [62, 15.3, 32.4], disco: [43, 87.5, 54.5], objeto: [84, 96, 26], marca: [7, 7.4, 36], qr: [6, 5] },
+  quadrado: { nome: [6.5, 10.5], frase: [6.5, 16.4, 33, 46, 6.7], casa: [68, 29.6, 9], solto: [74, 37.5, 2.5], disco: [70.5, 68, 50], objeto: [88, 84, 21], marca: [6.5, 7.6, 32], qr: [6.5, 6.5, 'esquerda'] },
 };
 const imagem = async src => { const i = new Image(); i.src = src; await i.decode(); return i; }, doSvg = (svg, w, H) => { const s = svg.cloneNode(true); s.setAttribute('width', w); s.setAttribute('height', H); s.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); return imagem('data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(s))); };
  
@@ -85,7 +85,7 @@ export async function cartaoDe(tipo, dados = {}, formato = 'stories', foto) {
   
   const [fx, fy, fl, fa, ft] = P.frase, { f: fs, L: FL } = cabeEm(c, limpo(d.frase && t !== 'clima' ? d.frase : o.frase), fl * u, (m && P.qr[2] ? fa : f === 'quadrado' ? fa + 12 : fa) * u, ft * u, 1.12); c.letterSpacing = '0px';
   
-  const [cl, cx, cy0] = liso ? P.solto : P.casa, cy = f === 'stories' && !liso ? Math.max(38, Math.min(48, (fy + FL.length * fs * 1.12 / u + 152) / 2 - cl * .615)) : cy0, meioX = (cx + cl / 2) * u, meioY = (cy + cl * .56) * u, ceu = c.createLinearGradient(0, 0, 0, H); ceu.addColorStop(0, cor('ceu')); ceu.addColorStop(.5, cor('ceu-2')); ceu.addColorStop(.86, cor('fundo')); c.fillStyle = ceu; c.fillRect(0, 0, W, H);
+  const [cl, cx, cy0] = liso ? P.solto : P.casa, cy = f === 'stories' && !liso ? Math.max(38, Math.min(47.2, (fy + FL.length * fs * 1.12 / u + 152) / 2 - cl * .615)) : cy0, meioX = (cx + cl / 2) * u, meioY = (cy + cl * .56) * u, ceu = c.createLinearGradient(0, 0, 0, H); ceu.addColorStop(0, cor('ceu')); ceu.addColorStop(.5, cor('ceu-2')); ceu.addColorStop(.86, cor('fundo')); c.fillStyle = ceu; c.fillRect(0, 0, W, H);
   { const R = Math.min(cl, 118) * .62 * u, luz = c.createRadialGradient(meioX, meioY, R * .1, meioX, meioY, R); luz.addColorStop(0, cor('astro')); luz.addColorStop(.5, cor('astro') + '80'); luz.addColorStop(1, cor('astro') + '00'); c.globalAlpha = parseFloat(cor('astro-forca')) / 100 || .5; c.fillStyle = luz; c.fillRect(meioX - R, meioY - R, 2 * R, 2 * R); c.globalAlpha = 1; }
   if (liso) {   const [x, y, l] = P.disco.map(v => v * u), a = l / 7, e = l * .03, elipse = (dy, tinta, k = 1) => { c.fillStyle = tinta; c.beginPath(); c.ellipse(x, y + dy, l / 2 * k, a * k, 0, 0, 7); c.fill(); }, lado = c.createLinearGradient(x - l / 2, 0, x + l / 2, 0), face = c.createRadialGradient(0, 0, 0, 0, 0, l / 2); [[0, cor('aro-ponta')], [.24, cor('aro')], [.66, cor('aro')], [1, cor('aro-ponta')]].forEach(q => lado.addColorStop(...q));
     c.save(); c.shadowColor = `rgb(${cor('sombra')} / .38)`; c.shadowBlur = l * .11; c.shadowOffsetY = l * .1; elipse(0, lado, .95); c.restore(); elipse(e, lado); c.fillRect(x - l / 2, y, l, e); [[0, cor('disco-face')], [.88, cor('disco-face-2')], [1, cor('disco-borda')]].forEach(q => face.addColorStop(...q)); c.save(); c.translate(x, y); c.scale(1, 2 / 7); c.fillStyle = face; c.beginPath(); c.arc(0, 0, l / 2, 0, 7); c.fill(); c.restore(); }

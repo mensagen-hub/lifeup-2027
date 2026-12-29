@@ -26,8 +26,9 @@ const GUARDA = 'plano-metas', lembra = () => { try { return JSON.parse(sessionSt
 export function escolheMetas() {
   $('#nav').hidden = true; $('#plano')?.remove(); let sel = lembra(), saiu = false, humor = -1;
   const vagas = h('span.pl-vagas', { role: 'img' }, Array.from({ length: LIMITE }, () => h('i'))), base = h('span.disco'), quem = h('div.pl-quem', { 'aria-hidden': 'true' }, base), lista = h('ul.pl-areas', { 'aria-label': 'Áreas' }), minhas = h('ul.lista.pl-escolhidas', { 'aria-label': 'Suas metas' }), rola = h('div.pl-rola'), pe = h('div.pe');
-  rola.append(h('div.pl-abre', h('button.redondo.pl-volta', { 'aria-label': 'Voltar', onclick: volta }, ic('voltar')), h('div', h('h1.t1', `Do que você quer cuidar em ${R.anoDoJogo(R.diaDe(agora()))}?`), vagas, h('p.nota', 'Até três. Dá para mudar depois.')), quem), lista, minhas);
-  const el = h('main.pl.nova', { id: 'plano', tabIndex: -1, 'aria-label': 'Primeiras metas' }, rola, pe); $('#jogo').append(el);
+  
+  rola.append(lista, minhas); const alto = h('div.pl-abre', h('button.redondo.pl-volta', { 'aria-label': 'Voltar', onclick: volta }, ic('voltar')), h('div', h('h1.t1', `Do que você quer cuidar em ${R.anoDoJogo(R.diaDe(agora()))}?`), vagas, h('p.nota', 'Até três. Dá para mudar depois.')), quem);
+  const el = h('main.pl.nova', { id: 'plano', tabIndex: -1, 'aria-label': 'Primeiras metas' }, alto, rola, pe); $('#jogo').append(el);
   const solta = camada(el, volta); prende(el);
   
   function volta() { if (saiu) return; saiu = true; som('fecha'); solta(); passa(el, async () => { await criar(); $('#jogo').append(el); }).catch(() => { saiu = false; el.inert = false; }); }
@@ -41,10 +42,12 @@ export function escolheMetas() {
   const escolhida = m => h('li', h('div.linha.pl-escolhida', h('span.coisa', coisa(objetoDaArea(m.cat))), h('button.meio.pl-quando', { 'data-foco': 'q' + m.id, 'aria-haspopup': 'dialog', 'aria-label': `${nome(m)}, ${freqTexto(m.freq)}, ${hora(m)}. Mudar a hora`, onclick: () => quando(m) }, h('span.t3', nome(m)), h('span.nota', `${maiuscula(freqTexto(m.freq))}, `, h('u', hora(m)))), h('button.redondo', { 'aria-label': 'Tirar ' + nome(m), onclick: () => tira(m) }, ic('fechar'))));
   function pinta(foco) {
     guarda(sel); pessoa(); [...vagas.children].forEach((v, i) => v.classList.toggle('ja', i < sel.length)); vagas.setAttribute('aria-label', `${sel.length} de ${LIMITE} escolhidas`);
-    const y = rola.scrollTop; troca(lista, areas().map(c => { const n = sel.filter(m => m.cat === c.id).length, titulo = nomeDaArea(c); return h('li', h('button.opcao.pl-area' + (n ? '.tem' : ''), { 'data-foco': c.id, 'aria-haspopup': 'dialog', 'aria-label': titulo + (n ? `, ${n} escolhida${n > 1 ? 's' : ''}` : ''), onclick: () => abre(c) }, coisa(objetoDaArea(c.id)), h('span', titulo), n > 0 && selo())); })); troca(minhas, sel.map(escolhida)); rola.scrollTop = y;
-    const cheio = sel.length >= LIMITE; troca(pe, !cheio && palavra('Escrever a minha', () => escreve(), { 'data-foco': 'minha', 'aria-haspopup': 'dialog' }), sel.length ? botao('Começar', fim, '', { 'data-foco': 'comeca' }) : botao('Escolha uma para começar', falta, '.falta', { 'data-foco': 'comeca', 'aria-disabled': 'true' }));
+    const y = rola.scrollTop; troca(lista, areas().map(c => { const n = sel.filter(m => m.cat === c.id).length, titulo = nomeDaArea(c); return h('li', h('button.opcao.pl-area' + (n ? '.tem' : ''), { 'data-foco': c.id, 'aria-haspopup': 'dialog', 'aria-label': titulo + (n ? `, ${n} escolhida${n > 1 ? 's' : ''}` : ''), onclick: () => abre(c) }, coisa(objetoDaArea(c.id)), h('span', titulo), n > 0 && selo())); })); troca(minhas, sel.map(escolhida));
+    const cheio = sel.length >= LIMITE; troca(pe, !cheio && palavra('Escrever a minha', () => escreve(), { 'data-foco': 'minha', 'aria-haspopup': 'dialog' }), sel.length ? botao('Começar', fim, '', { 'data-foco': 'comeca' }) : botao('Escolha uma para começar', falta, '.falta', { 'data-foco': 'comeca', 'aria-disabled': 'true' })); cabeTudo(); rola.scrollTop = y;
     if (foco) el.querySelector(`[data-foco="${foco}"]`)?.focus({ preventScroll: true });
   }
+   
+  function cabeTudo() { const falta = () => rola.scrollHeight - rola.clientHeight > 20; el.classList.remove('justa', 'curta'); for (const c of ['justa', 'curta']) if (falta()) el.classList.add(c); }
   function falta() { som('nao'); lista.classList.remove('pl-chama'); void lista.offsetWidth; lista.classList.add('pl-chama'); le('Escolha uma área para começar.'); rola.scrollTo({ top: 0, behavior: calmo() ? 'auto' : 'smooth' }); }
   const cabe = () => { if (sel.length < LIMITE) return true; som('nao'); vibra(30); aviso('Três já dão trabalho. Tire uma para trocar.'); return false; };
   
@@ -82,5 +85,5 @@ export function escolheMetas() {
     if (saiu || !sel.length) return; saiu = true; guarda([]); try { localStorage.removeItem('lifeup2027:rascunho'); } catch {}   
      som('nivel'); vibra(20); grava({ ...J.s, metas: [...J.s.metas, ...sel.map(m => ({ ...m, criada: R.diaDe(agora()) }))] }, true); solta(); montaNav(); passa(el, () => vai('inicio', { chegou: true }));
   }
-  pinta(); el.focus({ preventScroll: true }); setTimeout(() => { if (!saiu) POSES.slice(1).forEach(pose => corpo(J.s.visual, {}, { corte: 'corpo', pose })); }, 1500);
+  pinta(); new ResizeObserver(cabeTudo).observe(el); document.fonts?.ready.then(cabeTudo); el.focus({ preventScroll: true }); setTimeout(() => { if (!saiu) POSES.slice(1).forEach(pose => corpo(J.s.visual, {}, { corte: 'corpo', pose })); }, 1500);
 }

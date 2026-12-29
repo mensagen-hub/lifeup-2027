@@ -1,6 +1,6 @@
 
 import { J, h, $, vai, muda, grava, E, montaNav, tarde } from './app.js';
-import { ic, troca, aviso, camada, prende, vibra, calmo, espera, le } from './base.js';
+import { ic, troca, aviso, calaAviso, camada, prende, vibra, calmo, espera, le } from './base.js';
 import { botao, palavra, folha, selo } from './pecas.js';
 import { cena, corpo, veste3d } from './palco.js';
 import { som, liga } from './som.js';
@@ -34,7 +34,8 @@ export function criar({ editando, comeca = 0 } = {}) {
   $('#nav').hidden = true; $('#cria')?.remove();
 
    
-  const nome = h('input', { id: 'nome-eu', maxLength: LETRAS, autocomplete: 'nickname', enterKeyHint: 'done', spellcheck: false, value: r?.nome ?? J.s?.nome ?? '', placeholder: 'Seu nome', 'aria-label': 'Seu nome ou apelido', oninput: () => { mede(); salva(); if (nome.value.length >= LETRAS) aviso(NO_FIM); }, onfocus: () => nome.select(), onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); nome.blur(); } } }), cabe = h('span.cr-nome', nome), placa = h('label.cr-placa', cabe, ic('editar')), mede = () => { cabe.dataset.v = nome.value || nome.placeholder; }; mede();
+  
+  const nome = h('input', { id: 'nome-eu', maxLength: LETRAS, autocomplete: 'nickname', enterKeyHint: 'done', spellcheck: false, value: r?.nome ?? J.s?.nome ?? '', placeholder: 'Seu nome', 'aria-label': 'Seu nome ou apelido', oninput: () => { mede(); salva(); cheio(); }, onblur: () => { limite.textContent = ''; }, onfocus: () => { nome.select(); cheio(); }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); nome.blur(); } } }), limite = h('span.mini', { role: 'status' }), cheio = () => { limite.textContent = nome.value.length >= LETRAS ? NO_FIM : ''; }, cabe = h('span.cr-nome', nome), placa = h('label.cr-placa', h('span', { style: 'display:grid;min-width:0' }, cabe, limite), ic('editar')), mede = () => { cabe.dataset.v = nome.value || nome.placeholder; }; mede();
   const desf = h('button.redondo', { 'aria-label': 'Desfazer', onclick: desfaz }, ic('desfazer')), palco = h('div.cr-palco'), titulo = h('h1.t2', editando ? 'Seu visual' : 'Quem é você?');
   const grade = h('div.cr-fila', { role: 'radiogroup', 'aria-label': 'Prontos para jogar' }, VISUAIS.map((x, i) => h('button.opcao.cara', { role: 'radio', 'data-i': i, 'data-foco': 'pronto' + i, 'aria-label': x.nome, onclick: () => escolhe(i) }, h('span.cr-busto', { style: `--ox:${x.olho[0]};--oy:${x.olho[1]};--oz:${x.olho[2] || 1}` }, h('img', { src: fotoPronta(i), alt: '', width: 288, height: 288, draggable: 'false', decoding: 'async' })))));
   const sorte = h('button.redondo.cheio.cr-dado', { 'aria-label': 'Sortear um visual', onclick: dado, onpointerdown: e => e.stopPropagation() }, ic('dado')), fim1 = botao('Sou eu', pronto), fim2 = botao(editando ? 'Salvar' : 'Sou eu', pronto);
@@ -70,7 +71,7 @@ export function criar({ editando, comeca = 0 } = {}) {
   }
 
    
-  function abreMesa() { modo = 'ajustar'; arruma(); $('#g-' + abaDe(parte)[0])?.focus({ preventScroll: true }); }
+  function abreMesa() { calaAviso(); modo = 'ajustar'; arruma(); $('#g-' + abaDe(parte)[0])?.focus({ preventScroll: true }); }
   function arruma() { const m = modo === 'ajustar'; el.classList.toggle('ajusta', m); prontos.hidden = m; mesa.hidden = !m; titulo.classList.toggle('sr', m); if (!editando) m ? desf.before(placa) : prontos.prepend(placa); if (m) abreParte(parte, true); else { vista('corpo'); marca(); } salva(); }
   
   function vista(camera) { el.dataset.vista = /Rosto/.test(camera) ? 'rosto' : 'corpo'; p.mira(camera); }
@@ -101,11 +102,11 @@ export function criar({ editando, comeca = 0 } = {}) {
   function combina() { som('clique'); p.pausa(true); const f = folha({ titulo: 'Combinações prontas', aoFechar: () => p.pausa(false), corpo: h('div.cr-grade.cr-looks', { style: '--em:3' }, COMBINA.map(([n, c]) => { const x = veste(v, c), a = h('span.cr-foto', { 'aria-hidden': 'true' }); a.append(semVivo ? h('span.cr-monte', ['camiseta', 'calca', 'tenis'].map(k => daFileira(PARTES[k].grupos[0], c[k]))) : corpo(x, {}, { quem: FIXO }));   return h('button.opcao', { onclick: () => { f.fecha(); som('feito'); vibra(10); if (abaDe(parte)[0] !== 'roupa') abreParte('camiseta', true); poe(x); p.faz('festa'); } }, a, h('span', n)); })) }); }
 
    
-  function limpa() { fechou = true; solta(); setTimeout(() => p.fim(), 260); }
+  function limpa() { fechou = true; calaAviso(); solta(); setTimeout(() => p.fim(), 260); }
   const confirma = () => new Promise(ok => { let quer = ''; const f = folha({ titulo: 'Salvar o visual novo?', acoes: [botao('Salvar', () => { quer = 'salva'; f.fecha(); }), palavra('Sair sem salvar', () => { quer = 'sai'; f.fecha(); })], aoFechar: () => ok(quer) }); });
   
   async function recua() {
-    if (fechou) return; if (!editando && modo === 'ajustar') { modo = 'prontos'; som('fecha'); arruma(); return prontos.querySelector('.segundo').focus({ preventScroll: true }); } if (editando && pilha.length) { const quer = await confirma(); if (quer === 'salva') return pronto(); if (!quer) return; }
+    if (fechou) return; if (!editando && modo === 'ajustar') { calaAviso(); modo = 'prontos'; som('fecha'); arruma(); return prontos.querySelector('.segundo').focus({ preventScroll: true }); } if (editando && pilha.length) { const quer = await confirma(); if (quer === 'salva') return pronto(); if (!quer) return; }
     limpa(); if (editando) { rascunho.tira(); montaNav(); return passa(el, () => vai('armario', { seco: true })); } const { abertura } = await import('./comecar.js'); passa(el, () => { abertura(); $('#jogo').append(el); });
   }
   

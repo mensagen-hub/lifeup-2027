@@ -1,5 +1,5 @@
 
-import { J, E, R, h, $, grava, vai, sinaliza, refaz, sincronia, usaNuvem, temNuvem, hoje, tem, petAtual, contexto } from './app.js';
+import { J, E, R, h, $, grava, vai, sinaliza, refaz, sincronia, usaNuvem, temNuvem, hoje, tem, petAtual, contexto, ficaNaCasa } from './app.js';
 import { troca, ic, aviso, calmo, espera, vibra } from './base.js';
 import { folha, dentro, botao, palavra, chip, num } from './pecas.js';
 import { cena, corpo, bicho, coisa } from './palco.js';
@@ -123,7 +123,7 @@ const conta1 = s => { const r = R.resumo(s, hoje()); return `nível ${r.nivel}, 
 const depoisDaPorta = f => document.querySelector('#abre, #cria, #plano, #carrega') || !document.querySelector('#telas .tela') ? setTimeout(() => depoisDaPorta(f), 300) : f();
  
 export async function decide(save, deOnde) {
-  const antes = J.s, volta = () => { grava(antes); aviso('Voltou como era.'); };
+  const antes = J.s, volta = () => { grava(antes); aviso('Voltou como era.'); }; save = ficaNaCasa(save);   
   if (!J.s?.nome || !J.s.eventos.length && !J.s.metas.length) { grava(save.nome ? save : { ...save, nome: J.s?.nome || 'Jogador' }, true); depoisDaPorta(() => aviso(`Tudo de volta: ${conta1(J.s)}.`, { tipo: 'bom', ms: 9000 })); return true; }
   const c = comparar(J.s, save); if (['igual', 'aparelho-tem-tudo', 'so-aparelho'].includes(c.situacao)) { aviso('Tudo isso já está aqui.', { tipo: 'bom' }); return true; }
   const r = await doisLados({ titulo: 'Dois de você?', texto: 'Qual segue daqui?', eu: c.aparelho || cartao(J.s), outro: c.conta || cartao(save), nomes: ['Aqui', deOnde] }); if (!r || r === 'aparelho') return !!r;

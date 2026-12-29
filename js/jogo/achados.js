@@ -1,7 +1,7 @@
 
 
 export const ACHADOS = [
-  { id: 'ac-vagalume', nome: 'Pote de vaga-lume', frase: 'A tampa está aberta. Ele fica porque gosta.' },
+  { id: 'ac-vagalume', nome: 'Pote de vaga-lume', frase: 'A tampa tem furinhos. De noite eu abro.' },
   { id: 'ac-pedra', nome: 'Pedra simpática', frase: 'Ninguém desenhou nada. Ela já veio sorrindo.' },
   { id: 'ac-dino', nome: 'Dinossauro de bolso', frase: 'Sobreviveu ao meteoro e à máquina de lavar.' },
   { id: 'ac-bolha', nome: 'Bolha de sabão', frase: 'Chegou inteira. A casa toda está andando na ponta do pé.' },
