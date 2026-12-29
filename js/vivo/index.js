@@ -169,7 +169,7 @@ export const degrau = px => [128, 192, 288, 432, 640].find(d => d >= px * .92) |
  
 const semRede = (img, ultima) => {
   img.addEventListener('load', () => { img.style.visibility = ''; if (/^http/.test(img.src) && img.src !== ultima) cofre.copia(img.src); });
-  img.addEventListener('error', async () => { const s = img.src; if (s === ultima) { img.style.visibility = 'hidden';   return; } const b = /^http/.test(s) && await cofre.pega(s); if (img.src === s) img.src = b ? URL.createObjectURL(b) : ultima; });
+  img.addEventListener('error', async () => { const s = img.src; if (s === ultima) { img.style.visibility = 'hidden'; addEventListener('online', () => { if (img.isConnected && img.src === ultima) img.src = ultima; }, { once: true });   return; } const b = /^http/.test(s) && await cofre.pega(s); if (img.src === s) img.src = b ? URL.createObjectURL(b) : ultima; });
 };
 
 const devem = new Set(); let relDevem = 0; const cobra = () => { clearTimeout(relDevem); relDevem = 0; for (const p of [...devem]) { devem.delete(p); p.indo = false; if (p.el.isConnected && p.perto) p.f(p); } }, deve = p => { if (!devem.size) addEventListener('online', cobra, { once: true }); devem.add(p); relDevem ||= setTimeout(cobra, 20000); };

@@ -8,7 +8,7 @@ import { som } from './som.js';
 import { estilo } from './estilo.js';
 import { passa, criar } from './comecar.js';
 import { metaDe } from './meta.js';
-import { escolhe, freqTexto, nomeDaArea, objetoDaArea, areas } from './frase.js';
+import { escolhe, mesmaIdeia, freqTexto, nomeDaArea, objetoDaArea, areas } from './frase.js';
 import { maiuscula, minuscula } from './palavras.js';
 import { MODELOS } from '../jogo/modelos.js';
 import { MOMENTOS, momentoDe, leveDe } from '../jogo/ciclo.js';
@@ -62,7 +62,7 @@ export function escolheMetas() {
    
   function abre(c, sai) {
     const cheio = !sai && sel.length >= LIMITE; if (cheio && !sel.some(m => m.cat === c.id)) return qualSai(c.id, m => abre(c, m));
-    som('clique'); const f = folha({ titulo: nomeDaArea(c), quem: coisa(objetoDaArea(c.id)), corpo: h('ul.lista.pl-modelos', MODELOS.filter(m => m.cat === c.id).map(m => { const ja = sel.find(x => x.ref === m.id); return h('li', h('button.linha', { 'aria-pressed': String(!!ja), onclick: () => { f.fecha(); if (ja) tira(ja); else if (cheio) qualSai(c.id, x => poe(metaDe(m), x)); else poe(metaDe(m), sai); } }, h('span.meio', h('span.t3', m.nome), h('span.nota', maiuscula(freqTexto(m.freq)))), ja ? selo() : h('span.somar', ic('mais')))); })), acoes: h('div.pl-ponta', palavra('Escrever a minha', () => { f.fecha(); cheio ? qualSai(c.id, x => escreve(c.id, x)) : escreve(c.id, sai); })) });
+    som('clique'); const f = folha({ titulo: nomeDaArea(c), quem: coisa(objetoDaArea(c.id)), corpo: h('ul.lista.pl-modelos', MODELOS.filter(m => m.cat === c.id).map(m => { const ja = sel.find(x => x.ref === m.id); return h('li', h('button.linha', { 'aria-pressed': String(!!ja), onclick: () => { f.fecha(); if (ja) tira(ja); else if (cheio) qualSai(c.id, x => poe(metaDe(m), x)); else poe(metaDe(m), sai); } }, h('span.meio', h('span.t3', m.nome), h('span.nota', mesmaIdeia(m) ? maiuscula(freqTexto(m.freq)) : `${m.missao}, ${freqTexto(m.freq)}`)), ja ? selo() : h('span.somar', ic('mais')))); })), acoes: h('div.pl-ponta', palavra('Escrever a minha', () => { f.fecha(); cheio ? qualSai(c.id, x => escreve(c.id, x)) : escreve(c.id, sai); })) });
   }
 
    

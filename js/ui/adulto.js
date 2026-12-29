@@ -18,7 +18,7 @@ const quadro = m => { const o = ROUPA.test(m.nome) && m.tag !== 'cama' ? 'md-gua
 export function abreAvulsas() {
   let grupo = 'adulto', teto = TETO, aberto = null, preso = false, fila = [], relPremio = 0; const cx = h('div.ev-lado'), foi = id => J.s.eventos.find(e => e.id === `${hoje()}:${id}`), total = () => R.resumo(J.s, hoje()).xp;
   const xp = placarDeXP({ xp: total, semHoje: () => R.resumo({ ...J.s, eventos: J.s.eventos.filter(e => e.d !== hoje()), bonus: J.s.bonus.filter(b => b.d !== hoje()) }, hoje()).xp, aoPousar: () => som('xp') });
-  const dito = h('p.t3', { role: 'status' }), estrelas = h('div.ev-tres', { 'aria-hidden': 'true' }), feitas = () => J.s.eventos.filter(e => e.d === hoje() && e.t === 'ctx').length;
+  const dito = h('p.t3', { role: 'status' }), estrelas = h('div.ev-tres', { 'aria-hidden': 'true' }), feitas = () => J.s.eventos.filter(e => e.d === hoje() && e.t === 'ctx' && !/^at-/.test(e.m) && e.z !== 'limite').length  ;
   const entrega = () => { const rs = fila.filter(r => J.s.eventos.some(e => e.id === r.evento.id)); fila = []; const pr = rs.flatMap(r => r.recompensas), ns = rs.flatMap(r => r.subiu); if (pr.length || ns.length) { xp.pousaTudo(); premios(pr, ns); } };
   const fiz = (m, b) => {
     if (preso) return; const antes = total(), r = conclui(alvoCtx(m), hoje()); if (!r.evento || r.motivo) return aviso('Essa não deu para registrar agora.', { tipo: 'ruim' }); preso = true; b.setAttribute('aria-pressed', 'true'); som('feito'); vibra([14, 40, 10]); const ev = r.evento, extra = total() - antes - ev.xp; if (extra > 0) xp.premia(ev.id, extra, b, ev.id); if (ev.xp) xp.voa(ev.id, ev.xp, b, ev.id); else xp.placar();

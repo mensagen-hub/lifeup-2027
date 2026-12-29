@@ -111,7 +111,7 @@ export function criar({ editando, comeca = 0 } = {}) {
   }
   
   function comoTeChamo() {
-    const fim = h('p.recado', { role: 'status' }), i = h('input', { id: 'cr-como', maxLength: LETRAS, autocomplete: 'nickname', enterKeyHint: 'done', spellcheck: false, oninput: () => { fim.textContent = i.value.length >= LETRAS ? NO_FIM : ''; }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); entra(); } } }), leva = t => { nome.value = t; mede(); f.fecha('mudo'); p.pausa(false); pronto(); }, entra = () => { const t = E.texto(i.value, LETRAS); if (t) leva(t); else { som('nao'); i.focus(); } };
+    const fim = h('p.recado', { role: 'status' }), i = h('input', { id: 'cr-como', maxLength: LETRAS, autocomplete: 'nickname', enterKeyHint: 'done', spellcheck: false, oninput: () => { i.removeAttribute('aria-invalid'); i.closest('.campo').classList.remove('erro'); fim.textContent = i.value.length >= LETRAS ? NO_FIM : ''; }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); entra(); } } }), leva = t => { nome.value = t; mede(); f.fecha('mudo'); p.pausa(false); pronto(); }, entra = () => { const t = E.texto(i.value, LETRAS); if (t) leva(t); else { som('nao'); fim.textContent = 'Escreva um nome, ou fique com o sugerido.'; i.setAttribute('aria-invalid', 'true'); i.closest('.campo').classList.add('erro'); i.focus(); } };
     som('clique'); p.pausa(true); const f = folha({ titulo: 'Como te chamo?', corpo: h('div.campo', h('label.sr', { htmlFor: 'cr-como' }, 'Seu nome ou apelido'), i, fim), acoes: [botao('É esse', entra), palavra(`Pode ser ${palpite}`, () => leva(palpite))], foco: 'input', aoFechar: () => p.pausa(false) }); return f;
   }
   let indo = false;

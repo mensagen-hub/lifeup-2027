@@ -23,7 +23,7 @@ export const POR_CONTA = {
   6: ['Seu eu do futuro agradece.', 'O dia inteiro seu.', 'Seis de seis. Vai descansar.', 'Hoje rendeu. Pode sentar.'],
 };
 export const LEVE = ['Semana leve. Pouco já conta inteiro.', 'Semana leve. Sem pressa nenhuma.', 'Devagar também chega.'];
-export const PRIMEIRA = ['Já fez algo por você hoje? Vale.'];
+export const PRIMEIRA = ['Toque no que você já fez hoje.'];
  
 export const PLANTA_NA_CHUVA = 'Choveu. A planta ficou toda prosa.';
  

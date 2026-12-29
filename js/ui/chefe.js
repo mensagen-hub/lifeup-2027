@@ -24,7 +24,7 @@ export function abreChefe() { const c = R.chefeDoMes(J.s, hoje()); return c.venc
 const DE_COSTAS = 2.7;
 function luta(c) {
   const info = CHEFES.find(x => x.id === c.id), vida = c.falta, item = premio(c), antes = Object.entries(J.s.chefes).filter(([m]) => m < hoje().slice(0, 7)).sort((a, b) => a[0] < b[0] ? 1 : -1); let vez = 0, some;
-  const fala = h('p.ch-fala', { 'aria-live': 'polite' }), diz = t => { clearTimeout(some); fala.textContent = t; fala.classList.add('la'); some = setTimeout(() => fala.classList.remove('la'), 4200); };
+  const fala = h('p.ch-fala', { 'aria-live': 'polite' }), diz = t => { clearTimeout(some); fala.textContent = t.replaceAll('e-mail', 'e-\u2060mail'); fala.classList.add('la'); some = setTimeout(() => fala.classList.remove('la'), 4200); };
   const fig = figuraChefe(c.id), bicho = h('button.ch-bicho', { 'aria-label': `Cutucar ${c.nome}`, onclick: () => {
     liga(); som('golpe'); vibra(12); vez++; diz(info.apanha[vez % info.apanha.length]); if (vez % 2) quem.faz('toca');
     if (!calmo()) fig.animate(vez % 4 ? [{ transform: 'none' }, { transform: 'translate(5%, -2%) rotate(5deg) scale(1.04, .95)' }, { transform: 'translate(-2%) rotate(-3deg)' }, { transform: 'none' }] : [{ transform: 'none' }, { transform: 'translate(-9%, 3%) rotate(-6deg) scale(1.08)' }, { transform: 'translate(1%) rotate(1deg)' }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.3, 1.4, .5, 1)' });

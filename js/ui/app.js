@@ -70,7 +70,7 @@ const MUDOU = { ajustes: 'ajustes', cidade: 'ajustes', ferias: 'ajustes', abreCh
 const ARQUIVOS = { extras: () => import('./extras.js'), chefe: () => import('./chefe.js'), medalhas: () => import('./medalhas.js'), ajustes: () => import('./ajustes.js'), passo: () => import('./passo.js'), comecar: () => import('./comecar.js'), amigos: () => import('./amigos.js'), partilha: () => import('./partilha.js') };
 export const abre = (arquivo, nome, ...a) => tarde(ARQUIVOS[arquivo === 'extras' && MUDOU[nome] || arquivo]).then(m => m[nome](...a)).catch(e => console.error(e));
 
-let viva = null, pedindo = 0; export const telaViva = () => viva;
+let viva = null, pedindo = 0, indo = null; export const telaViva = () => viva;
 export const refaz = () => { if (viva?.refaz) comFoco(() => viva.refaz()); else if (viva) { const t = $('#telas .tela'), y = t?.scrollTop; monta(J.tela); const n = $('#telas .tela'); if (n) n.scrollTop = y || 0; } };
 function monta(id, op) {
   limpaFx(); corDoTopo(); try { viva?.fim?.(); } catch (e) { console.error(e); } viva = null; temaDaTela(); J.tela = id; const el = h('main.tela', { id: 'tela-' + id, tabIndex: -1, 'aria-label': ROTAS[id].nome }); if (id === 'inicio') vesteHora(); troca($('#telas'), el);
@@ -82,8 +82,10 @@ function marcaAba(id = J.tela) { id = ROTAS[id]?.dentro || id; [...$('#nav').que
 export const vesteHora = () => { if (J.s) poeHora(horaDe(contexto()), true); };
  
 export async function vai(id, op = {}) {
-  id = APELIDO[id] || id; const vez = ++pedindo, r = ROTAS[id], primeira = !$('#telas .tela'); marcaAba(id); if (TELAS[id] && (primeira || op.seco)) { monta(id, op); return; } const pronta = TELAS[id] ? null : r.carrega(); pronta?.catch(() => {});
-  await desvanece(async () => { if (pronta) try { await pronta; } catch (e) { console.error(e); } if (vez !== pedindo) return; TELAS[id] ? monta(id, op) : falhou(id, op); }); if (vez === pedindo) $('#tela-' + id)?.focus({ preventScroll: true });
+  id = APELIDO[id] || id; const vez = ++pedindo, r = ROTAS[id], primeira = !$('#telas .tela'); marcaAba(id); indo = id; if (TELAS[id] && (primeira || op.seco)) { indo = null; monta(id, op); return; }
+  
+  if (!TELAS[id]) { try { await r.carrega(); } catch (e) { console.error(e); } if (vez !== pedindo) return; }
+  try { await desvanece(() => { if (vez === pedindo) TELAS[id] ? monta(id, op) : falhou(id, op); }); } finally { if (vez === pedindo) indo = null; } if (vez === pedindo) $('#tela-' + id)?.focus({ preventScroll: true });
 }
 function falhou(id, op) {
   try { viva?.fim?.(); } catch {} viva = {}; J.tela = id; marcaAba(); const semRede = navigator.onLine === false, deNovo = () => vai(id, { ...op, deNovo: true });   
@@ -99,7 +101,7 @@ export function telaDeErro(id, tipo, texto, [sim, faz], outra) {
 }
 
  
-export function montaNav() { troca($('#nav'), Object.entries(ROTAS).filter(([, r]) => r.icone).map(([id, r]) => h('button.aba', { 'data-id': id, onclick: () => { som('clique'); if (J.tela !== id) vai(id); else $('#telas .tela')?.scrollTo({ top: 0, behavior: calmo() ? 'auto' : 'smooth' }); } }, ic(r.icone), h('span', r.nome))), h('i.sorri', { 'aria-hidden': 'true' })); $('#nav').hidden = false; marcaAba(); pontos(); }
+export function montaNav() { troca($('#nav'), Object.entries(ROTAS).filter(([, r]) => r.icone).map(([id, r]) => h('button.aba', { 'data-id': id, onclick: () => { som('clique'); if ((indo ?? J.tela) !== id) vai(id); else $('#telas .tela')?.scrollTo({ top: 0, behavior: calmo() ? 'auto' : 'smooth' }); } }, ic(r.icone), h('span', r.nome))), h('i.sorri', { 'aria-hidden': 'true' })); $('#nav').hidden = false; marcaAba(); pontos(); }
  
 let postos = []; export function temaDaTela(cores) { const s = $('#jogo').style; for (const k of postos) s.removeProperty('--' + k); postos = cores ? Object.keys(cores) : []; for (const k of postos) s.setProperty('--' + k, cores[k]); }
  

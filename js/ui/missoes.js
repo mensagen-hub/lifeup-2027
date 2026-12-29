@@ -58,14 +58,17 @@ registra('missoes', (el, op = {}) => {
    
   function entrega() { const rs = fila.filter(r => J.s.eventos.some(e => e.id === r.evento.id)); fila = []; const pr = rs.flatMap(r => r.recompensas), ns = rs.flatMap(r => r.subiu), mf = rs.find(r => r.metaFeita)?.metaFeita; if (pr.length || ns.length || mf) { xp.pousaTudo(); premios(pr, ns, mf); } }
 
+  
+  let desenhado = hoje(); const viraDia = () => { if (desenhado === hoje()) return false; dia = null; mostra(); return true; }, aoVoltar = () => { if (!document.hidden) viraDia(); }, relDia = setInterval(aoVoltar, 60000); document.addEventListener('visibilitychange', aoVoltar);
+
    
   function marca(b, alvo, d, nome) {
-    if (preso) return; const antes = resumo().xp, r = conclui(alvo, d); if (!r.evento || r.motivo) { aviso('Essa não deu para registrar agora.', { tipo: 'ruim' }); return refaz(); } preso = true; const ev = r.evento, extra = resumo().xp - antes - ev.xp;
+    if (preso) return; if (viraDia()) return; const antes = resumo().xp, r = conclui(alvo, d); if (!r.evento || r.motivo) { aviso('Essa não deu para registrar agora.', { tipo: 'ruim' }); return refaz(); } preso = true; const ev = r.evento, extra = resumo().xp - antes - ev.xp;
     b?.setAttribute('aria-pressed', 'true'); if (b?.matches('.cuidado')) b.classList.add('feito', 'agora'); som('feito'); vibra(12); pula(); if (extra > 0) xp.premia(ev.id, extra, b, ev.id); if (ev.xp) xp.voa(ev.id, ev.xp, b, ev.id); else xp.placar();
     aviso(r.ganhos.aviso ? semXP(r.ganhos.aviso) + '.' : d === hoje() ? `${nome}: feito.` : `${nome}: anotado ${quando(d)}.`, { acao: 'Desfazer', icone: 'check', faz: () => desfaz(ev.id) });
     setTimeout(() => { preso = false; refaz(); }, calmo() ? 60 : b?.matches('.cuidado') ? 700 : 420); fila.push(r); clearTimeout(relPremio); relPremio = setTimeout(entrega, calmo() ? 120 : POUSO + 240);
   }
-  const anel = (nome, feita, id, alvo, d) => marcar((feita ? 'Desmarcar: ' : 'Fiz: ') + nome, feita, e => { if (preso) return; if (feita) return desfaz(`${d}:${id}`); marca(e.currentTarget, alvo(), d, nome); }, { 'data-foco': 'p' + id });
+  const anel = (nome, feita, id, alvo, d) => marcar((feita ? 'Desmarcar: ' : 'Fiz: ') + nome, feita, e => { if (preso || viraDia()) return; if (feita) return desfaz(`${d}:${id}`); marca(e.currentTarget, alvo(), d, nome); }, { 'data-foco': 'p' + id });
    
   const fileira = (quadro, nome, nota, abre, fim, at) => h('li', h('div.linha', quadro, abre ? h('button.meio', { onclick: abre, ...at }, h('span.t3', nome), nota) : h('div.meio', h('span.t3', nome), nota), fim)), mini = (...t) => h('span.mini', ...t);
   const porta = (m, nota) => h('li', h('button.linha', { 'data-foco': 'n' + m.id, onclick: clique(() => abreMeta(m)) }, quadroDe(m), h('span.meio', h('span.t3', nomeDaMeta(m)), nota), ic('seta')));
@@ -158,6 +161,7 @@ registra('missoes', (el, op = {}) => {
   const topo = h('div.topo', h('h1.t1', 'Evolução'), nova), papel = h('div.papel'), pagina = h('div.ev-tela', topo, barraXP, batente, papel); el.append(pagina); const solta = gruda(barraXP, topo);
   function mostra() { comFoco(desenha); }
   function desenha() {
+    desenhado = hoje();
     const y = el.scrollTop, yb = papel.scrollTop, por = porDia(), v = vazia(), virgem = v && !por.size, T = [['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano']], vista = { semana, mes, ano }[aba](por), r = resumo(); pagina.classList.toggle('ev-vazia', v); if (v) nova.remove(); else if (!nova.isConnected) topo.append(nova); altura();
     xp.some(id => J.s.eventos.some(e => e.id === id)); xp.placar(); lido.textContent = `Nível ${r.nivel}. ${num(r.xp)} XP no ano.`;
     if (v) { const n = por.size; conta = n ? [n, n1(n, 'dia em jogo. Já conta.', 'dias em jogo. Já contam.')] : ['', 'Hoje pode ser o primeiro dia.']; } clearTimeout(volta); dizConta();
@@ -166,6 +170,6 @@ registra('missoes', (el, op = {}) => {
   }
   xp.placar(true); mostra(); baixa.addEventListener('change', mostra); setTimeout(() => el.isConnected && batente.insertBefore(rindo, dito), 900);   
   if (op.nova) setTimeout(() => el.isConnected && criaMeta(), 320); if (op.meta) { const m = J.s.metas.find(x => x.id === op.meta); if (m) setTimeout(() => el.isConnected && abreMeta(m), 320); }
-  return { refaz: mostra, fim() { clearTimeout(volta); clearTimeout(pula.t); clearTimeout(relPremio); solta(); baixa.removeEventListener('change', mostra); xp.fim(); if (fila.length) setTimeout(entrega, 300); preso = false; } };
+  return { refaz: mostra, fim() { clearInterval(relDia); document.removeEventListener('visibilitychange', aoVoltar); clearTimeout(volta); clearTimeout(pula.t); clearTimeout(relPremio); solta(); baixa.removeEventListener('change', mostra); xp.fim(); if (fila.length) setTimeout(entrega, 300); preso = false; } };
 });
 const diasDoMes = m => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate();

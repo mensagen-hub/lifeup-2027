@@ -29,6 +29,7 @@ const NS = 'http://www.w3.org/2000/svg', visto = () => { const s = document.crea
  
 export function cartaoDeCuidado(id, at = {}) {
   const c = CUIDADO[id], ico = h('span.coisa', coisa(c.coisa)), meta = h('span.meta'), xp = h('span.xp'), dito = h('span'), b = tom(h('button.cuidado', { 'data-id': id, 'data-foco': id, 'aria-pressed': 'false', ...at }, ico, h('span.nome', c.nome), meta, h('span.paga', xp, h('span.ok', visto(), dito))), c.coisa);
+  const im = ico.querySelector('img'), veio = () => ico.classList.add('veio'); if (!im || im.complete && im.naturalWidth) veio(); else im.addEventListener('load', veio, { once: true });   
   return { id, c, b, ico, meta, xp, dito };
 }
 const LIGA = /^(a|à|o|ao|as|às|os|aos|de|da|do|das|dos|na|no|por|e|em|com|para|pra|uma?)$/i;

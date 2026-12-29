@@ -12,7 +12,7 @@ html, body { overflow: hidden; overscroll-behavior: none; }
 .rodape .aba { position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; min-width: 0; min-height: 66px; padding: 3px 0 0; color: var(--apoio); font: 500 .8125rem/1rem var(--letra); } .rodape .aba .ic { height: 28px; padding: 2px 0; } .rodape .aba[aria-current] { color: var(--verde-texto); font-weight: 600; } .rodape .aba:focus-visible { outline-offset: -4px; border-radius: 18px; }
 .rodape .sorri { position: absolute; z-index: -1; left: 8px; top: 10px; width: calc((100% - 16px) / 4); height: 28px; transform: translateX(calc(100% * var(--n, 0))); transition: transform var(--medio) var(--sai); pointer-events: none; } .rodape .sorri::before { content: ''; display: block; width: 54px; height: 28px; margin: auto; border-radius: 14px; background: var(--verde-suave); }
 .rodape .ponto { position: absolute; top: 9px; left: calc(50% + 10px); width: 9px; height: 9px; border-radius: 50%; background: var(--erro); box-shadow: 0 0 0 2px var(--papel); }
-@media (max-height: 780px) { .rodape { padding-bottom: max(4px, var(--baixo)); } .rodape .aba { min-height: 58px; gap: 2px; } .rodape .sorri { top: 7px; } }
+@media (max-height: 780px) { .rodape { padding-bottom: max(4px, var(--baixo)); } .rodape .aba { min-height: 58px; gap: 2px; } .rodape .sorri { top: 7px; } .rodape .aba:focus-visible { outline-offset: -1px; } }
 @media (max-width: 374px) { .rodape { padding-inline: 4px; } .rodape .sorri { left: 4px; width: calc((100% - 8px) / 4); } }
 @media (max-width: 345px) { .rodape .aba { font-size: .75rem; } }
 @media (max-height: 610px) { .rodape .aba { min-height: 54px; } .rodape .sorri { top: 5px; } }

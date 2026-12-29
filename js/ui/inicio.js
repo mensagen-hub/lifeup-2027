@@ -105,7 +105,7 @@ registra('inicio', (el, op = {}) => {
   function toque(q) {
     ult = Date.now(); if (q.eu) {
       cutucou++; vibra(8); som('oi'); const a = cutucou === 20 ? 'Vinte. Vou precisar de um crachá.' : cutucou % 6 === 0 ? 'Ei! Já entendi, já entendi.' : null;
-      p.faz(a ? 'cocegas' : q.alto ? ['afago', 'cocegas', 'aceno'][cutucou % 3] : ['aceno', 'danca', 'cocegas', 'festa'][cutucou % 4]); diz(a || fala('toque', cutucou, LINHA) || 'Oi, você.'); if (cutucou === 20) sinaliza({ cutucada: 20 });
+      p.faz(a ? 'cocegas' : q.alto ? ['cabeca', 'cocegas', 'aceno'][cutucou % 3] : ['aceno', 'danca', 'cocegas', 'festa'][cutucou % 4]); diz(a || fala('toque', cutucou, LINHA) || 'Oi, você.'); if (cutucou === 20) sinaliza({ cutucada: 20 });
     } else if (q.pet) { vibra(10); if (achadoNovo(J.s, hoje())) { som('clique'); abreAchado(); return; } som(/gat|fita/.test(q.pet) ? 'miau' : /caramelo|supino/.test(q.pet) ? 'latido' : 'carinho'); p.faz('afago'); }
     else if (q.id) {
       som('acende'); vibra(6); mexeu = q.id === mexeu.id ? { id: q.id, n: mexeu.n + 1 } : { id: q.id, n: 1 }; if (!J.s.visto['cena:' + q.id]) visto({ ['cena:' + q.id]: hoje() });
@@ -174,7 +174,7 @@ registra('inicio', (el, op = {}) => {
     seis.forEach((a, i) => {
       const k = cartoes[i], feito = a.feitos.length > 0, { abertas: ps, m: vez, leve, xp: quanto } = oferta(J.s, dia, a), n = ps.length, m = vez?.meta, resta = feito && n > 0, dele = m ?? (feito ? J.s.metas.find(x => x.id === a.feitos.at(-1).m) : null), nome = nomeDaMeta(dele);
       k.b.classList.toggle('feito', feito); k.b.classList.toggle('resta', resta); k.b.classList.toggle('sua', !!nome); k.b.setAttribute('aria-pressed', String(feito && !resta)); if (!feito) k.xp.textContent = quanto ? `+${quanto} XP` : 'Por você'; k.dito.textContent = resta ? n === 1 ? 'Falta uma' : `Faltam ${n}` : 'Feito';
-      const nomes = ps.map(x => nomeDaMeta(x.meta)), chave = [n > 1 ? nomes : nome, leve, largura[i], document.fonts?.status, px?.meta.id === m?.id].join('|'); if (k.chave !== chave) { k.chave = chave; n > 1 ? escreveVarias(k.meta, nomes) : nome ? comHora(k.meta, m, dele, leve) : k.meta.textContent = k.c.curta; }
+      const nomes = ps.map(x => nomeDaMeta(x.meta)), chave = [n > 1 ? nomes : nome, feito, leve, largura[i], document.fonts?.status, px?.meta.id === m?.id].join('|'); if (k.chave !== chave) { k.chave = chave; n > 1 ? escreveVarias(k.meta, nomes) : nome ? comHora(k.meta, m, dele, leve) : k.meta.textContent = k.c.curta; }
       k.b.setAttribute('aria-label', `${k.c.nome}${n > 1 ? `: ${extenso(n)} metas hoje, ${lista(nomes)}` : nome ? ': ' + nome + (leve ? `, versão leve, ${minuscula(leveDe(dele))}` : '') : ''}. ${n > 1 ? 'Tocar para escolher qual' : resta ? `Uma feita, falta esta. Vale ${quanto} XP` : feito ? 'Feito. Tocar para ver ou desfazer' : quanto ? `Vale ${quanto} XP` : 'Vale pelo cuidado'}`);
     });
     if (completo && !seis.every(a => a.feitos.length)) vira(false); pergunta.textContent = completo ? FECHADO[fechou(J.s, dia, doDiaTodo())] || FECHADO.seis : PERGUNTA;   
@@ -208,7 +208,7 @@ registra('inicio', (el, op = {}) => {
   Promise.race([carregaTextos().catch(() => {}), new Promise(ok => setTimeout(ok, 900))]).then(() => { if (!vale || falando) return; const t = ret && (fala('retorno', 0, LINHA, SAUDA) || frase(F.VOLTOU, LINHA)); t ? diz(t, 7000) : linha(); acomoda(); });
   
   papo = !ret && !R.emFerias(J.s, hoje()) && conversa(J.s, hoje()); if (ret && J.s.visto.volta !== hoje() || papo) setTimeout(() => { if (vale && !temJanela() && !fila.length && !mexido && !document.querySelector('#abre,#cria,#plano,.festa')) folhas().then(m => { if (vale && !temJanela()) if (ret) return m.deVolta(); m.conversaDaSemana(papo); papo = null; }); }, 1600);   
-  p.pronto.then(() => { if (!vale) return; if ((ret || op.chegou) && !completo) p.faz(horaAgora() === 'noite' || horaAgora() === 'madrugada' ? 'bocejo' : 'aceno'); setTimeout(() => { if (vale) outras().catch(() => {});   }, 2500); });
+  p.pronto.then(() => { if (!vale) return; if ((ret || op.chegou) && !completo) p.faz(ctx.periodo === 'madrugada' ? 'bocejo' : 'aceno'); setTimeout(() => { if (vale) outras().catch(() => {});   }, 2500); });
   
   const d0 = hoje(), per = ctx.periodo, renasce = () => { if (document.hidden || !vale) return; const c = contexto(); if ((hoje() !== d0 || c.periodo !== per) && !temJanela() && !fila.length && Date.now() - ult > 15000) vai('inicio', { seco: true }); }; const rel = setInterval(renasce, 60000), aoVoltar = () => { if (document.hidden || !vale) return; vesteHora(); ult = Math.min(ult, Date.now() - 16000); renasce(); }; document.addEventListener('visibilitychange', aoVoltar); document.addEventListener('visibilitychange', ultimaHora); addEventListener('pagehide', ultimaHora, true);
   
