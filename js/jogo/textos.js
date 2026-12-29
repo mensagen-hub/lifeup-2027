@@ -1,5 +1,5 @@
-// Missões e falas chegam um instante depois da abertura, para o jogo abrir leve.
-// Quem precisa espera carregaTextos(); quem importa conteudo.js já recebe tudo na hora.
+
+
 const T = { missoes: [], falas: [] };
 export const textos = T;
 export const guarda = (qual, lista) => { T[qual] = lista; };

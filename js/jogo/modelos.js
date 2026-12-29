@@ -1,4 +1,4 @@
-// Áreas da vida e metas prontas. Nunca trocar um id.
+
 
 export const CATEGORIAS = [
   { id: 'saude', nome: 'Saúde', cor: '#ff627d' },
@@ -14,7 +14,7 @@ const TODOS = [0, 1, 2, 3, 4, 5, 6], UTIL = [1, 2, 3, 4, 5];
 const sem = vezes => ({ tipo: 'semana', vezes }), todoDia = { tipo: 'dias', dias: TODOS }, unica = { tipo: 'unica' };
 const meta = (id, cat, nome, missao, freq, total, unidade, dif, tag, xpNota, por = 1) => ({ id, cat, nome, missao, freq, total, unidade, por, dif, tag, ...(xpNota && { xpNota }) });
 
-// por = quanto cada marcação soma no total
+
 export const MODELOS = [
   meta('academia', 'saude', 'Academia', 'Ir à academia', sem(3), 150, 'treinos', 3, 'treino', 'Dia de descanso faz parte do treino.'),
   meta('caminhar', 'saude', 'Caminhar', 'Caminhar 20 minutos', sem(4), 180, 'caminhadas', 2, 'treino', 'Passeio com cachorro conta.'),
@@ -45,3 +45,12 @@ export const MODELOS = [
   meta('casa', 'livre', 'Cuidar da casa', 'Arrumar um canto da casa', sem(3), 140, 'arrumações', 2, 'casa'),
   meta('enrolada', 'livre', 'Resolver aquela pendência', 'Resolver a pendência', unica, 1, 'pendência', 4, 'pendencia'),
 ];
+
+
+
+ 
+export const nomeDaMeta = m => { const p = m && MODELOS.find(x => x.id === m.ref); return p && m.nome === p.missao ? p.nome : m?.nome ?? ''; };
+ 
+export const acaoDaMeta = m => m.nome === nomeDaMeta(m) ? '' : m.nome;
+ 
+export const nomeDoFeito = e => e.t === 'meta' && MODELOS.find(x => x.missao === e.nome)?.nome || e.nome;

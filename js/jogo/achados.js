@@ -1,5 +1,5 @@
-// Achados: a coisinha que o pet traz no dia seguinte a um dia em jogo. Só dados; a arte mora em ../mundo/achados.js.
-// O id nunca muda. A ordem é a ordem em que chegam: os primeiros são o convite.
+
+
 export const ACHADOS = [
   { id: 'ac-vagalume', nome: 'Pote de vaga-lume', frase: 'A tampa está aberta. Ele fica porque gosta.' },
   { id: 'ac-pedra', nome: 'Pedra simpática', frase: 'Ninguém desenhou nada. Ela já veio sorrindo.' },

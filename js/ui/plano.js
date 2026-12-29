@@ -1,45 +1,86 @@
-// "O que você quer cuidar em 2027?": de uma a três metas e o ano começa.
-import { J, h, $, grava, vai, montaNav, E } from './app.js';
-import { ic, figura, troca, aviso, camada, prende, vibra, folha, comFoco } from './base.js';
+
+import { J, h, ic, $, grava, vai, montaNav, petAtual, agora, E, R } from './app.js';
+import { troca, aviso, le, camada, prende, vibra, calmo } from './base.js';
+import { folha, botao, palavra, selo } from './pecas.js';
+import { corpo, bicho, coisa, veste3d } from './palco.js';
+import { VISUAIS, fotoPronta } from './visuais.js';
 import { som } from './som.js';
 import { estilo } from './estilo.js';
-import { Gente } from './gente.js';
-import { passa } from './comecar.js';
-import { metaDe, freqTexto } from './missoes.js';
-import { CATEGORIAS, MODELOS } from '../jogo/conteudo.js';
-import { MOMENTOS, momentoDe } from '../jogo/ciclo.js';
-await estilo('comecar');
+import { passa, criar } from './comecar.js';
+import { metaDe } from './meta.js';
+import { escolhe, freqTexto, nomeDaArea, objetoDaArea, areas } from './frase.js';
+import { maiuscula, minuscula } from './palavras.js';
+import { MODELOS } from '../jogo/modelos.js';
+import { MOMENTOS, momentoDe, leveDe } from '../jogo/ciclo.js';
+await Promise.all([estilo('pecas'), estilo('comecar')]);
 
-const LIMITE = 3, CURTO = { saber: 'Aprender', grana: 'Dinheiro', bem: 'Mente', viver: 'Viver' }, area = c => CURTO[c.id] || c.nome, vezes = f => freqTexto(f).replace(/ vez(es)? /, 'x ').replace(/^t/, 'T');
+const LIMITE = 3, nome = m => MODELOS.find(k => k.id === m.ref)?.nome || m.nome, hora = m => minuscula(momentoDe(m)?.nome || 'A qualquer hora');
 
-// as escolhas esperam na aba: recarregar no meio não joga nada fora
-const GUARDA = 'plano', lembra = () => { try { return JSON.parse(sessionStorage.getItem(GUARDA) || '[]').slice(0, LIMITE).map(x => { const m = MODELOS.find(k => k.id === x.id); return m ? { ...m, ...(x.momento && { momento: x.momento }) } : x.pronta && x.nome ? x : null; }).filter(Boolean); } catch { return []; } }, guarda = s => { try { s.length ? sessionStorage.setItem(GUARDA, JSON.stringify(s)) : sessionStorage.removeItem(GUARDA); } catch {} };
+const CEU = { acordar: 'amanhecer', cafe: 'manha', almoco: 'tarde', tarde: 'tarde', casa: 'porsol', jantar: 'noite', dormir: 'madrugada' }, ceu = id => CEU[id] ? h('i.pl-hora', { 'data-hora': CEU[id] }) : h('i.pl-hora.livre');
+
+const POSES = ['curioso', 'joia', 'feliz', 'vitoria'];
+
+
+const GUARDA = 'plano-metas', lembra = () => { try { return JSON.parse(sessionStorage.getItem(GUARDA) || '[]').filter(x => x?.id && x.nome && x.freq?.tipo && x.cat).slice(0, LIMITE); } catch { return []; } }, guarda = s => { try { s.length ? sessionStorage.setItem(GUARDA, JSON.stringify(s)) : sessionStorage.removeItem(GUARDA); } catch {} };
+
 export function escolheMetas() {
-  $('#nav').hidden = true; $('#plano')?.remove(); let sel = lembra(), saiu = false;
-  const meio = h('div.meio-plano'), sala = h('div.sala-plano'), comeca = h('button.botao.principal.largo', { onclick: fim }, 'Começar'), el = h('main.cheia', { id: 'plano', tabIndex: -1, 'aria-label': 'Primeiras metas' }, h('header', h('h1.t-1', 'O que você quer cuidar em 2027?'), h('p.t-nota', 'Escolha até três. Dá para mudar depois.')), meio, sala, h('div.pe-plano', comeca)); $('#jogo').append(el);
-  const solta = camada(el, () => aviso('Escolha uma. Depois dá para trocar tudo.')); prende(el); const p = new Gente(sala, { visual: J.s.visual, equip: {}, topo: 4, pe: 8, maior: 2, toque: () => { som('oi'); p.faz('aceno'); } });
-  function pinta() {
-    guarda(sel); comeca.disabled = !sel.length; comFoco(() => troca(meio, h('div.atalhos', { role: 'group', 'aria-label': 'Áreas' }, CATEGORIAS.filter(c => c.id !== 'livre').map(c => { const n = sel.filter(m => m.cat === c.id).length; return h('button.atalho', { 'aria-pressed': n > 0, 'data-foco': c.id, 'aria-label': area(c) + (n ? `, ${n} escolhida${n > 1 ? 's' : ''}` : ''), onclick: () => abre(c) }, h('span.base', n ? ic('check') : figura(c.id)), h('span', area(c))); })),
-      sel.length > 0 && h('ul.lista', { 'aria-label': 'Suas escolhas' }, sel.map(m => h('li.item', h('button.meio.quando', { 'aria-label': `${m.nome}: escolher o melhor momento`, 'data-foco': 'q' + m.id, onclick: () => quando(m) }, h('span.t-3', m.nome), h('span.t-nota', `${vezes(m.freq)}. ${momentoDe(m)?.nome || 'Qualquer hora'}`), ic('baixo')), h('button.redondo', { 'aria-label': 'Tirar ' + m.nome, 'data-foco': 'tira' + m.id, onclick: () => { sel = sel.filter(x => x !== m); som('volta'); pinta(); } }, ic('fechar'))))),
-      sel.length < LIMITE && h('button.botao.texto.minha', { 'data-foco': 'minha', onclick: escreve }, ic('mais'), 'Escrever a minha')));
+  $('#nav').hidden = true; $('#plano')?.remove(); let sel = lembra(), saiu = false, humor = -1;
+  const vagas = h('span.pl-vagas', { role: 'img' }, Array.from({ length: LIMITE }, () => h('i'))), base = h('span.disco'), quem = h('div.pl-quem', { 'aria-hidden': 'true' }, base), lista = h('ul.pl-areas', { 'aria-label': 'Áreas' }), minhas = h('ul.lista.pl-escolhidas', { 'aria-label': 'Suas metas' }), rola = h('div.pl-rola'), pe = h('div.pe');
+  rola.append(h('div.pl-abre', h('button.redondo.pl-volta', { 'aria-label': 'Voltar', onclick: volta }, ic('voltar')), h('div', h('h1.t1', `Do que você quer cuidar em ${R.anoDoJogo(R.diaDe(agora()))}?`), vagas, h('p.nota', 'Até três. Dá para mudar depois.')), quem), lista, minhas);
+  const el = h('main.pl.nova', { id: 'plano', tabIndex: -1, 'aria-label': 'Primeiras metas' }, rola, pe); $('#jogo').append(el);
+  const solta = camada(el, volta); prende(el);
+  
+  function volta() { if (saiu) return; saiu = true; som('fecha'); solta(); passa(el, async () => { await criar(); $('#jogo').append(el); }).catch(() => { saiu = false; el.inert = false; }); }
+
+  function pessoa() {
+    const n = sel.length; if (n === humor) return; const pula = humor >= 0 && n > humor, foto = () => h('img', { alt: '', src: fotoPronta(igual, 'palco'), draggable: false }), igual = VISUAIS.findIndex(x => Object.keys(x.v).every(k => String(x.v[k]) === String(J.s.visual[k]))), parada = igual >= 0 && !veste3d();
+    if (humor < 0 && igual >= 0 && !parada) quem.append(foto());   
+    humor = n; const velhas = [...quem.children].filter(x => x !== base), e = parada ? foto() : corpo(J.s.visual, {}, { corte: 'corpo', pose: POSES[n] }), im = parada ? e : e.querySelector('img'); quem.append(e);
+    const chega = () => { velhas.forEach(x => x.remove()); if (pula && !calmo()) e.classList.add('pl-pula'); }; if (!velhas.length) return; if (!im || im.getAttribute('src')) chega(); else { e.style.opacity = 0; im.addEventListener('load', () => { e.style.opacity = ''; chega(); }, { once: true }); }
   }
-  function poe(m) { if (sel.length >= LIMITE) { som('nao'); vibra(30); aviso('Três já dão trabalho. Tire uma para trocar.'); return false; } sel = [...sel, m]; som('feito'); vibra(10); pinta(); p.faz(['joia', 'pulo', 'vitoria'][sel.length - 1], 1.4); return true; }
-  function abre(c) {
-    som('clique'); const f = folha({ titulo: area(c), corpo: h('div.lista', MODELOS.filter(m => m.cat === c.id).map(m => { const on = sel.some(x => x.id === m.id); return h('button.item.modelo', { 'aria-pressed': on, onclick: () => { if (on) { sel = sel.filter(x => x.id !== m.id); som('volta'); pinta(); f.fecha(); } else if (poe(m)) f.fecha(); } }, h('span.meio', h('span.t-3', m.nome), h('span.t-nota', vezes(m.freq))), on && ic('check')); })) });
+  const escolhida = m => h('li', h('div.linha.pl-escolhida', h('span.coisa', coisa(objetoDaArea(m.cat))), h('button.meio.pl-quando', { 'data-foco': 'q' + m.id, 'aria-haspopup': 'dialog', 'aria-label': `${nome(m)}, ${freqTexto(m.freq)}, ${hora(m)}. Mudar a hora`, onclick: () => quando(m) }, h('span.t3', nome(m)), h('span.nota', `${maiuscula(freqTexto(m.freq))}, `, h('u', hora(m)))), h('button.redondo', { 'aria-label': 'Tirar ' + nome(m), onclick: () => tira(m) }, ic('fechar'))));
+  function pinta(foco) {
+    guarda(sel); pessoa(); [...vagas.children].forEach((v, i) => v.classList.toggle('ja', i < sel.length)); vagas.setAttribute('aria-label', `${sel.length} de ${LIMITE} escolhidas`);
+    const y = rola.scrollTop; troca(lista, areas().map(c => { const n = sel.filter(m => m.cat === c.id).length, titulo = nomeDaArea(c); return h('li', h('button.opcao.pl-area' + (n ? '.tem' : ''), { 'data-foco': c.id, 'aria-haspopup': 'dialog', 'aria-label': titulo + (n ? `, ${n} escolhida${n > 1 ? 's' : ''}` : ''), onclick: () => abre(c) }, coisa(objetoDaArea(c.id)), h('span', titulo), n > 0 && selo())); })); troca(minhas, sel.map(escolhida)); rola.scrollTop = y;
+    const cheio = sel.length >= LIMITE; troca(pe, !cheio && palavra('Escrever a minha', () => escreve(), { 'data-foco': 'minha', 'aria-haspopup': 'dialog' }), sel.length ? botao('Começar', fim, '', { 'data-foco': 'comeca' }) : botao('Escolha uma para começar', falta, '.falta', { 'data-foco': 'comeca', 'aria-disabled': 'true' }));
+    if (foco) el.querySelector(`[data-foco="${foco}"]`)?.focus({ preventScroll: true });
   }
-  // junto de uma coisa que a pessoa já faz fica mais fácil lembrar
+  function falta() { som('nao'); lista.classList.remove('pl-chama'); void lista.offsetWidth; lista.classList.add('pl-chama'); le('Escolha uma área para começar.'); rola.scrollTo({ top: 0, behavior: calmo() ? 'auto' : 'smooth' }); }
+  const cabe = () => { if (sel.length < LIMITE) return true; som('nao'); vibra(30); aviso('Três já dão trabalho. Tire uma para trocar.'); return false; };
+  
+  function poe(m, sai) { sel = sai ? sel.map(x => x === sai ? m : x) : [...sel, m]; som('feito'); vibra(10); pinta('q' + m.id); el.querySelector(`[data-foco="q${m.id}"]`)?.closest('li').scrollIntoView({ block: 'nearest', behavior: calmo() ? 'auto' : 'smooth' }); if (!sai) return le(`${nome(m)} entrou. ${sel.length} de ${LIMITE}.`); aviso(`${nome(m)} no lugar de ${nome(sai)}.`, { acao: 'Desfazer', faz: () => { if (saiu) return; sel = sel.map(x => x.id === m.id ? sai : x); som('volta'); pinta('q' + sai.id); } }); }
+  function tira(m) { const i = sel.indexOf(m); sel = sel.filter(x => x !== m); som('volta'); pinta(m.cat !== 'livre' ? m.cat : 'minha'); aviso(`${nome(m)} saiu.`, { acao: 'Desfazer', faz: () => { if (saiu || !cabe()) return; sel = sel.toSpliced(i, 0, m); som('feito'); pinta('q' + m.id); } }); }
+
+   
+  function qualSai(cat, segue) {
+    som('clique'); const f = folha({ titulo: 'Trocar qual?', quem: coisa(objetoDaArea(cat)), corpo: [h('p.nota.pl-dica', 'São três por vez. Escolha a que sai.'), h('ul.lista', { 'aria-label': 'Suas metas' }, sel.map(m => h('li', h('button.linha', { onclick: () => { f.fecha(); segue(m); } }, h('span.coisa', coisa(objetoDaArea(m.cat))), h('span.meio', h('span.t3', nome(m)), h('span.nota', maiuscula(freqTexto(m.freq)))), ic('seta')))))] });
+  }
+
+   
+  function abre(c, sai) {
+    const cheio = !sai && sel.length >= LIMITE; if (cheio && !sel.some(m => m.cat === c.id)) return qualSai(c.id, m => abre(c, m));
+    som('clique'); const f = folha({ titulo: nomeDaArea(c), quem: coisa(objetoDaArea(c.id)), corpo: h('ul.lista.pl-modelos', MODELOS.filter(m => m.cat === c.id).map(m => { const ja = sel.find(x => x.ref === m.id); return h('li', h('button.linha', { 'aria-pressed': String(!!ja), onclick: () => { f.fecha(); if (ja) tira(ja); else if (cheio) qualSai(c.id, x => poe(metaDe(m), x)); else poe(metaDe(m), sai); } }, h('span.meio', h('span.t3', m.nome), h('span.nota', maiuscula(freqTexto(m.freq)))), ja ? selo() : h('span.somar', ic('mais')))); })), acoes: h('div.pl-ponta', palavra('Escrever a minha', () => { f.fecha(); cheio ? qualSai(c.id, x => escreve(c.id, x)) : escreve(c.id, sai); })) });
+  }
+
+   
   function quando(m) {
-    som('clique'); const agora = momentoDe(m)?.id || 'livre', f = folha({ titulo: 'Quando fica mais fácil?', corpo: h('div.lista', [...MOMENTOS, { id: 'livre', nome: 'Qualquer hora' }].map(k => h('button.item.modelo', { 'aria-pressed': k.id === agora, onclick: () => { sel = sel.map(x => x === m ? { ...m, momento: k.id } : x); som('clique'); f.fecha(); pinta(); } }, h('span.meio.t-3', k.nome), k.id === agora && ic('check')))) });
+    som('clique'); const ja = momentoDe(m)?.id || 'livre', pet = petAtual(), f = folha({ titulo: 'Quando fica mais fácil?', quem: pet ? bicho(pet.id) : coisa(objetoDaArea(m.cat)), corpo: [h('p.nota.pl-dica', 'Junto de algo que você já faz, a meta lembra sozinha.'), h('ul.lista.pl-momentos', { 'aria-label': 'Hora' }, [...MOMENTOS, { id: 'livre', nome: 'Qualquer hora' }].map(k => h('li', h('button.linha', { 'aria-pressed': String(k.id === ja), onclick: () => { som('clique'); vibra(6); f.fecha(); const x = { ...m, momento: k.id }; sel = sel.map(y => y === m ? x : y); pinta('q' + m.id); } }, ceu(k.id), h('span.meio.t3', k.nome), k.id === ja && selo()))))] });
   }
-  // meta própria: uma linha e quantas vezes
-  function escreve() {
-    let n = 3; som('clique'); const i = h('input', { id: 'meta-minha', maxLength: 60, placeholder: 'Tocar violão', autocomplete: 'off', enterKeyHint: 'done', oninput: () => { erro.hidden = true; }, onkeydown: e => e.key === 'Enter' && manda() }), erro = h('p.t-nota.erro', { hidden: true, role: 'alert' }, 'Falta dizer o que é.'), qtd = h('div.opcoes', { role: 'group', 'aria-label': 'Quantas vezes' });
-    const pQ = () => troca(qtd, [[1, '1 vez por semana'], [3, '3 vezes por semana'], [7, 'Todo dia']].map(([k, t]) => h('button.opcao', { 'aria-pressed': n === k, 'data-foco': 'r' + k, onclick: () => { n = k; som('clique'); pQ(); qtd.querySelector(`[data-foco=r${k}]`).focus(); } }, t))); pQ();
-    const manda = () => { const nome = E.texto(i.value, 60); if (!nome) { som('nao'); erro.hidden = false; i.focus(); return; } f.fecha(); poe({ ...metaDe({ nome, cat: 'livre', freq: n === 7 ? { tipo: 'dias', dias: [0, 1, 2, 3, 4, 5, 6] } : { tipo: 'semana', vezes: n }, dif: 2 }), pronta: true }); };
-    const f = folha({ titulo: 'Do seu jeito', corpo: h('div.secao.larga', h('label.campo', 'O que você vai fazer', i), erro, qtd), acoes: h('button.botao.principal.largo', { onclick: manda }, 'Adicionar'), foco: 'input' });
+
+   
+  function escreve(cat = 'livre', sai) {
+    if (!sai && !cabe()) return; som('clique'); let x = { ...metaDe({ nome: '', cat, freq: { tipo: 'semana', vezes: 3 }, dif: 2 }), ref: null }; const pet = petAtual();
+    const i = h('input', { id: 'meta-minha', maxLength: 60, placeholder: 'fazer o quê?', 'aria-label': 'Vou fazer o quê?', autocomplete: 'off', autocapitalize: 'none', enterKeyHint: 'done', oninput: () => { cabeNome(); if (i.value.trim()) acusa(false); }, onkeydown: e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); manda(); } } }), buraco = h('label.pl-nome', i), cabeNome = () => { buraco.dataset.v = i.value || i.placeholder; };
+    const erro = h('p.pl-erro', { id: 'meta-erro', role: 'alert' }), resto = h('span'), leve = h('p.ev-frase.menor'), acusa = sim => { troca(erro, sim && [ic('info'), 'Falta dizer o que é.']); buraco.classList.toggle('pl-falta', sim); i.setAttribute('aria-invalid', String(sim)); sim ? i.setAttribute('aria-describedby', 'meta-erro') : i.removeAttribute('aria-describedby'); };
+    const peca = (id, t, que, fim) => h('button', { 'data-foco': 'fr-' + id, 'aria-haspopup': 'dialog', 'aria-label': `${t}. Mudar ${que}`, onclick: () => escolhe(id, x, o => { x = { ...x, ...o }; pintaResto(); f.corpo.querySelector(`[data-foco=fr-${id}]`)?.focus({ preventScroll: true }); }) }, t, h('i', fim));
+    const pintaResto = () => { troca(resto, ' ', peca('freq', freqTexto(x.freq), 'quantas vezes', ','), ' ', peca('momento', hora(x), 'a hora', '.')); troca(leve, x.freq.tipo !== 'unica' && ['No dia difícil, só ', peca('leve', minuscula(leveDe(x)), 'a versão leve', '.')]); };
+    const manda = () => { const n = E.texto(i.value, 60); if (!n) { som('nao'); vibra(30); acusa(true); i.focus(); return; } f.fecha(); poe({ ...x, nome: maiuscula(n) }, sai); };
+    cabeNome(); pintaResto(); const f = folha({ titulo: 'Do seu jeito', quem: cat === 'livre' && pet ? bicho(pet.id) : coisa(objetoDaArea(cat)), corpo: [h('p.ev-frase.pl-frase', 'Vou ', buraco, resto), leve, erro], acoes: botao('Adicionar', manda), foco: 'input' });
   }
-  function fim() {
-    if (saiu || !sel.length) return; saiu = true; guarda([]); const ms = sel.map(({ pronta, ...m }) => pronta ? m : metaDe(m)); som('nivel'); vibra(20); grava({ ...J.s, metas: [...J.s.metas, ...ms] }, true); solta(); montaNav(); passa(el, () => vai('inicio', { chegou: true })).finally(() => p.fim());
+
+  async function fim() {
+    if (saiu || !sel.length) return; saiu = true; guarda([]); try { localStorage.removeItem('lifeup2027:rascunho'); } catch {}   
+     som('nivel'); vibra(20); grava({ ...J.s, metas: [...J.s.metas, ...sel.map(m => ({ ...m, criada: R.diaDe(agora()) }))] }, true); solta(); montaNav(); passa(el, () => vai('inicio', { chegou: true }));
   }
-  pinta(); el.focus({ preventScroll: true });
+  pinta(); el.focus({ preventScroll: true }); setTimeout(() => { if (!saiu) POSES.slice(1).forEach(pose => corpo(J.s.visual, {}, { corte: 'corpo', pose })); }, 1500);
 }

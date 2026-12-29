@@ -1,0 +1,36 @@
+/* Peças de escrever, escolher e esperar. Carrega com estilo('pecas'), junto com a tela que usa. As de todo lugar moram em estilo.css. */
+
+/* abas de dentro: um entre poucos. O poço é um só, a escolhida é uma ficha de papel. Todas têm a mesma largura; com a letra grande cada uma toma o que o nome pede, e a que não cabe desce para outra linha */
+.regua { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: 16px; background: var(--poco); } .regua button { position: relative; flex: 1 1 0; min-width: max-content; max-width: 100%; min-height: 40px; padding: 0 4px; border-radius: 12px; text-align: center; font: 500 .875rem/1.125rem var(--letra); color: var(--apoio); transition: color var(--rapido); } .regua button::after { content: ''; position: absolute; inset: -4px 0; }
+.regua > :is([aria-selected=true], [aria-checked=true]) { background: var(--papel); color: var(--tinta); font-weight: 600; box-shadow: 0 2px 6px -2px rgb(var(--sombra) / .28), 0 0 0 .5px var(--linha); } [data-tema=escuro] .regua > :is([aria-selected=true], [aria-checked=true]) { background: var(--trilho); }
+
+/* .somar: o mais no fim da linha que entra na sua lista. Meta nova e a primeira escolha usam o mesmo; a que já entrou mostra o .selo no lugar */
+.somar { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; background: var(--verde-suave); color: var(--verde-texto); } .somar .ic { width: 18px; height: 18px; }
+
+/* um entre vários: a mesma cara do chip */
+.etiquetas { display: flex; flex-wrap: wrap; gap: 8px; } .etiquetas button { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: var(--redondo); background: var(--papel); box-shadow: inset 0 0 0 1px var(--linha); font: 600 .875rem/1.125rem var(--letra); } .etiquetas button::after { content: ''; position: absolute; inset: -4px 0; } .etiquetas button:active { transform: scale(.97); } .etiquetas button:focus-visible { border-radius: var(--redondo); }
+.etiquetas :is([aria-pressed=true], [aria-checked=true]) { background: var(--verde-suave); color: var(--verde-texto); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--verde) 55%, transparent); }
+
+/* campo de escrever: o recado embaixo já tem lugar guardado */
+.campo { display: grid; gap: 6px; font: 600 .875rem/1.25rem var(--letra); } .campo :is(input, textarea, .caixa) { width: 100%; min-height: 52px; padding: 0 16px; border: 1.5px solid var(--fio); border-radius: var(--canto-m); background: var(--papel); font: 500 1rem/1.5rem var(--letra); } .campo textarea { padding-block: 13px; } .campo :is(input, textarea):focus { outline: 0; border-color: var(--verde); box-shadow: 0 0 0 3px var(--verde-suave); }
+.campo .recado { display: flex; align-items: center; gap: 6px; min-height: 18px; font: 500 .8125rem/1.125rem var(--letra); color: var(--apoio); } .campo .recado .ic { width: 16px; height: 16px; } .campo.erro :is(input, textarea) { border-color: var(--erro); box-shadow: 0 0 0 3px var(--erro-suave); } .campo.erro .recado { color: var(--erro); }
+
+/* chave: liga e desliga na hora. A bolinha diz o estado sem depender da cor */
+.chave { position: relative; width: 50px; height: 30px; border-radius: 15px; background: var(--fio); flex: none; transition: background var(--medio); } .chave::before { content: ''; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgb(0 0 0 / .22); transition: transform var(--medio) var(--mola); } [aria-checked=true] > .chave { background: var(--verde); } [aria-checked=true] > .chave::before { transform: translateX(20px); }
+
+/* opção com figura: roupa, rosto, pet, cenário. Escolhida ganha anel verde e selo; trancada continua em cor, e a linha com cadeado diz como chegar lá */
+.opcao { position: relative; display: grid; justify-items: center; align-content: start; min-width: 0; padding: 8px 6px 10px; border-radius: var(--canto-g); background: var(--papel); box-shadow: inset 0 0 0 1px var(--linha), inset 0 -3px 0 var(--linha), var(--s1); text-align: center; font: 600 .8125rem/1.0625rem var(--letra); transition: transform var(--rapido) var(--sai); } .opcao:active { transform: translateY(2px) scale(.985); } .opcao:focus-visible { border-radius: var(--canto-g); }
+.opcao :is(img, .efigie) { width: 100%; aspect-ratio: 1; object-fit: contain; } .opcao small { display: flex; align-items: center; gap: 4px; margin-top: 1px; font: 500 .8125rem/1rem var(--letra); color: var(--apoio); } .opcao small .ic { width: 14px; height: 14px; } .opcao > .selo { position: absolute; right: 7px; top: 7px; }
+.opcao:is([aria-checked=true], [aria-pressed=true]) { background: var(--verde-suave); box-shadow: inset 0 0 0 2px var(--verde); } .gesso { opacity: .5; filter: saturate(.35); } @media (max-width: 345px) { .opcao small { font-size: .75rem; } }
+
+/* cor: bolinha de tinta. Escolhida = anel verde por fora */
+.cores { display: flex; flex-wrap: wrap; gap: 2px; } .cor { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; } .cor::before { content: ''; grid-area: 1/1; width: 30px; height: 30px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .1), inset 0 -4px 6px rgb(0 0 0 / .1), inset 0 3px 5px rgb(255 255 255 / .3); } .cor[aria-checked=true]::before { outline: 2.5px solid var(--verde); outline-offset: 3px; } .cor:focus-visible { border-radius: 50%; } .cor > .ic { grid-area: 1/1; }
+
+/* espera: o vulto do que vem, no lugar certo. Nunca uma pessoa que não é a de quem joga */
+.vulto { display: block; border-radius: var(--canto-p); background: var(--trilho); position: relative; overflow: hidden; } .vulto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, var(--brilho) 50%, transparent 80%); transform: translateX(-100%); animation: passa 1.8s infinite var(--sai); } @keyframes passa { 60%, 100% { transform: translateX(100%); } }
+.lado { display: flex; gap: 8px; } .lado > .botao { flex: 1; }
+
+/* efeito e moldura, desenhados em casa (ui/brilho.js) */
+.brilho { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; } .brilho path { transform-box: fill-box; transform-origin: center; animation: brilha 2.6s calc(var(--i) * -.41s) infinite ease-in-out; } @keyframes brilha { 0%, 100% { transform: translateY(2px) scale(.7) rotate(-8deg); opacity: .55; } 50% { transform: translateY(-3px) scale(1.15) rotate(8deg); opacity: 1; } }
+.com-moldura { padding: 7px; border-radius: 16px; background: linear-gradient(140deg, var(--m1), var(--m2)); } .com-moldura > img { border-radius: 10px; background: var(--papel); }
+

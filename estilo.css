@@ -1,78 +1,151 @@
-/* LIFE UP 2027: sistema visual. Regras em docs/DIRECAO.md. Só tokens daqui; nenhuma cor solta nas telas. */
-@font-face { font-family: 'Nunito Sans'; src: url(fontes/nunito.woff2) format('woff2'); font-weight: 200 1000; font-display: swap; }
-@font-face { font-family: 'Seis'; src: url(fontes/seis-titulo.woff2) format('woff2'); font-display: swap; }   /* só .festivo */
+/* LIFE UP 2027 · SISTEMA. Um pequeno mundo que cresce com você. Guia curto, com exemplos: docs/BASE.md
+   Papel, tinta e ar. A cor diz uma coisa só de cada vez: dourado = XP; verde = agir, feito e onde estou; o tom de cada cuidado é só dele.
+   Camadas, menu e a cena: estilos/casca.css. Escrever e escolher: estilos/pecas.css. Início: estilos/inicio.css.
+   1 letra · 2 medida · 3 cor · 4 base · 5 texto · 6 peças · 7 figura · 8 movimento reduzido */
+
+/* ---------- 1 · LETRA. Plus Jakarta Sans (licença OFL, em fontes/), só latim, pesos 500 a 700, 14 kB. O espaço entre palavras foi alargado na própria letra: não use word-spacing. Tamanho sempre em rem: quem aumenta a letra do aparelho leva tudo junto ---------- */
+@font-face { font-family: Jakarta; src: url(fontes/jakarta.woff2) format('woff2'); font-weight: 500 700; font-display: swap; }
+
+/* ---------- 2 · MEDIDA ---------- */
 :root {
-  color-scheme: light;
-  --fundo: #F7F8FC; --papel: #FFFFFF; --papel-2: #EEF1F8; --tinta: #202334; --fraca: #5B6274; --linha: #E4E8F1;
-  --verde: #45C78A; --verde-suave: #DDF5E9; --verde-texto: #14704A; --azul: #5B8DF2; --azul-suave: #C3D6FD; --azul-texto: #2F5FC4; --azul-fundo: #EAF0FE;
-  --lilas: #A78BFA; --lilas-suave: #EDE8FE; --ouro: #FFCB47; --ouro-suave: #FFF3D3; --ouro-texto: #7A5600; --coral: #FF8374; --coral-suave: #FFE9E5; --coral-texto: #B23A2B;
-  --sobre-cor: #202334;                     /* texto em cima de verde, ouro, azul, lilás ou coral: sempre tinta */
-  --sombra: 0 1px 2px rgba(32,35,52,.05), 0 8px 20px -10px rgba(60,76,130,.22); --sombra-alta: 0 -8px 40px -8px rgba(32,35,52,.18); --veu: rgba(32,35,52,.36); --escolhida: #FFFFFF;
-  --r1: 12px; --r2: 16px; --r3: 24px; --lado: 24px; --ligeiro: 160ms; --calmo: 260ms; --curva: cubic-bezier(.2,.8,.3,1);
+  --letra: Jakarta, ui-rounded, system-ui, sans-serif;
+  --margem: 20px; --toque: 44px; --cima: env(safe-area-inset-top, 0px); --baixo: env(safe-area-inset-bottom, 0px);
+  --topo-ar: 8px; --topo-alto: 48px;                                                    /* o cabeçalho é um só: o ar acima dele e a altura da linha. O centro do título fica no mesmo ponto em toda tela */
+  --v1: 4px; --v2: 8px; --v3: 12px; --v4: 16px; --v5: 24px; --v6: 32px;                 /* vãos */
+  --canto-p: 12px; --canto-m: 16px; --canto-g: 20px; --canto-x: 28px; --redondo: 99px;  /* miúdo · botão e campo · cartão · folha · pílula */
+  --rapido: .14s; --medio: .3s; --calmo: .7s; --sai: cubic-bezier(.22, 1, .36, 1); --mola: cubic-bezier(.34, 1.56, .64, 1);
 }
-@media (prefers-color-scheme: dark) { :root:not([data-tema=claro]) {
-  color-scheme: dark; --fundo: #161925; --papel: #212536; --papel-2: #2A2F43; --tinta: #F2F4FB; --fraca: #A9B0C4; --linha: #2C3146;
-  --verde-suave: #1F4A3A; --verde-texto: #7FE0B2; --azul: #8FB3FF; --azul-suave: #45609F; --azul-texto: #A9C5FF; --azul-fundo: #26304C; --lilas-suave: #352E57; --ouro-suave: #463A1C; --ouro-texto: #FFD879; --coral-suave: #4A2A2B; --coral-texto: #FFB0A5;
-  --sombra: none; --sombra-alta: 0 -8px 40px -8px rgba(0,0,0,.5); --veu: rgba(8,10,18,.6); --escolhida: #434A66; } }
-:root[data-tema=escuro] {
-  color-scheme: dark; --fundo: #161925; --papel: #212536; --papel-2: #2A2F43; --tinta: #F2F4FB; --fraca: #A9B0C4; --linha: #2C3146;
-  --verde-suave: #1F4A3A; --verde-texto: #7FE0B2; --azul: #8FB3FF; --azul-suave: #45609F; --azul-texto: #A9C5FF; --azul-fundo: #26304C; --lilas-suave: #352E57; --ouro-suave: #463A1C; --ouro-texto: #FFD879; --coral-suave: #4A2A2B; --coral-texto: #FFB0A5;
-  --sombra: none; --sombra-alta: 0 -8px 40px -8px rgba(0,0,0,.5); --veu: rgba(8,10,18,.6); --escolhida: #434A66; }
+@media (max-width: 374px) { :root { --margem: 16px; } }
+@media (max-height: 780px) and (max-width: 899px) { :root { --topo-ar: 2px; --topo-alto: 44px; } }
 
-*, ::before, ::after { box-sizing: border-box; margin: 0; }
-html { -webkit-text-size-adjust: 100%; height: 100%; }
-body { min-height: 100%; font: 400 1rem/1.5 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--tinta); background: var(--fundo); -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: antialiased; }
-button, input, select, textarea { font: inherit; color: inherit; } button { border: 0; background: none; padding: 0; cursor: pointer; } a { color: var(--azul-texto); }
-:focus { outline: none; } :focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; border-radius: var(--r1); }
-.pixel, canvas.arte { image-rendering: pixelated; } .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* ---------- 3 · COR. data-tema e data-hora ficam na raiz; quem escreve os dois é js/ui/hora.js ---------- */
+:root, [data-tema=claro] {
+  color-scheme: light;
+  --fundo: #F6F7F4; --papel: #FFFFFF; --tinta: #202C2A; --apoio: #56645F; --apoio-f: #3F4E49;                       /* apoio-f = apoio em cima de tom cheio */
+  --linha: #E2E6E0; --fio: #82918B; --trilho: #D9DFD6; --poco: #EAEDE7; --folha: #F6F7F4;                          /* separar · contorno de controle (3 para 1) · barra vazia · fundo de grupo · folha que sobe */
+  --verde: #1F7E5D; --verde-fundo: #16664A; --sobre-verde: #FFFFFF; --verde-texto: #17614A; --verde-suave: #DDF4E8;
+  --ouro: #DE9A17; --ouro-hoje: #F7BE46; --ouro-texto: #7A5000; --ouro-suave: #FFF1CF; --ouro-vinil: #FFC53D;       /* já era seu · entrou hoje · número · fundo · número gigante de vinil (js/ui/vinil.js) */
+  --erro: #A8323F; --erro-suave: #FCE5E2;
+  /* cada cuidado: em repouso, quase papel · feito, o tom inteiro (-f) · em gráfico e marca miúda (-v) */
+  --agua: #E5F1FC; --agua-f: #C4E1FA; --agua-v: #2F82C4;
+  --mov: #FEEEE1; --mov-f: #FFD5B5; --mov-v: #D2691E;
+  --sono: #ECECFC; --sono-f: #D3D3FA; --sono-v: #6468CB;
+  --comida: #E3F4E8; --comida-f: #BDE7CB; --comida-v: #3B8C52;
+  --mente: #F3EAFC; --mente-f: #E1CCF8; --mente-v: #9457C9;
+  --cuidado: #FDE9ED; --cuidado-f: #FBC7D2; --cuidado-v: #CF4A76;
+  --brilho: rgb(255 255 255 / .34); --quina: 80%; --veu: rgb(32 44 42 / .42); --sombra: 62 52 38;
+  --disco: 230px; --disco-face: var(--papel); --disco-face-2: color-mix(in srgb, var(--papel) 88%, var(--verde-suave)); --disco-borda: color-mix(in srgb, var(--papel) 52%, var(--verde-suave)); --disco-luz: rgb(255 255 255 / .95); --disco-reflexo: rgb(37 135 101 / .09); --aro: color-mix(in srgb, var(--verde) 62%, var(--verde-suave)); --aro-ponta: color-mix(in srgb, var(--verde) 78%, var(--verde-suave)); --aro-luz: color-mix(in srgb, var(--aro) 44%, #FFF); --aro-fundo: color-mix(in srgb, var(--aro-ponta) 72%, var(--tinta)); --aro-frio: color-mix(in srgb, var(--aro) 60%, #FFF); --disco-peso: .38; --contato-peso: .3;  /* o pedestal: ver .disco */
+  --s1: 0 8px 14px -10px rgb(var(--sombra) / .42); --s2: 0 10px 26px -12px rgb(var(--sombra) / .34), 0 1px 2px rgb(var(--sombra) / .07); --s3: 0 -14px 44px -10px rgb(var(--sombra) / .28);
+}
+[data-tema=escuro] {
+  color-scheme: dark;
+  --fundo: #101824; --papel: #1A2434; --tinta: #EEF2EF; --apoio: #A7B4B8; --apoio-f: #D2DCDC;
+  --linha: #2A3648; --fio: #71809A; --trilho: #2F3D53; --poco: #1B2637; --folha: #172130;
+  --verde: #5CC79C; --verde-fundo: #3E9A78; --sobre-verde: #0B1B16; --verde-texto: #92E5C2; --verde-suave: #1D3E37;
+  --ouro: #D9982A; --ouro-hoje: #FFD06B; --ouro-texto: #F3CB78; --ouro-suave: #3A3020; --ouro-vinil: #FFC53D;
+  --erro: #FF9EA4; --erro-suave: #40252E;
+  --agua: #1B2E44; --agua-f: #23527D; --agua-v: #6BB4EC; --mov: #362A2C; --mov-f: #773E1A; --mov-v: #F39A5F; --sono: #25294C; --sono-f: #42458E; --sono-v: #9CA1F5;
+  --comida: #1C3334; --comida-f: #215640; --comida-v: #74C489; --mente: #2D2847; --mente-f: #5A3F86; --mente-v: #C497EF; --cuidado: #372737; --cuidado-f: #7E3A58; --cuidado-v: #F28AAB;
+  --disco-face: #40557A; --disco-face-2: #33466A; --disco-borda: #283852; --disco-luz: rgb(178 204 255 / .2); --disco-reflexo: rgb(150 186 255 / .14); --aro: color-mix(in srgb, var(--verde) 50%, var(--poco)); --aro-ponta: color-mix(in srgb, var(--verde) 28%, var(--poco)); --aro-luz: color-mix(in srgb, var(--aro) 46%, #D5E6FF); --aro-fundo: color-mix(in srgb, var(--aro-ponta) 55%, #050B14); --aro-frio: color-mix(in srgb, var(--aro) 48%, #A9C6FF); --disco-peso: .8; --contato-peso: .8;
+  --brilho: rgb(255 255 255 / .07); --quina: 48%; --veu: rgb(4 8 16 / .62); --sombra: 2 6 14;
+}
+/* o ar da hora: mora só atrás da cena e some no fundo antes de chegar ao texto miúdo */
+:root, [data-hora=manha] { --ceu: #FFF0D8; --ceu-2: #FBF5EA; --astro: #FFDFA3; --astro-forca: 62%; }
+[data-hora=amanhecer] { --ceu: #FCE6DF; --ceu-2: #FAF0EA; --astro: #FFC9B2; --astro-forca: 60%; }
+[data-hora=tarde] { --ceu: #E3EFF4; --ceu-2: #EFF4F2; --astro: #FFF3CC; --astro-forca: 82%; }
+[data-hora=porsol] { --ceu: #FFDCC6; --ceu-2: #FBEBE0; --astro: #FFB68A; --astro-forca: 46%; }
+[data-hora=chuva] { --ceu: #DCE5E9; --ceu-2: #EBEFEF; --astro: #FFFFFF; --astro-forca: 40%; }
+[data-hora=nublado] { --ceu: #E8EBE6; --ceu-2: #F0F2EE; --astro: #FFFFFF; --astro-forca: 50%; }
+[data-hora=noite] { --ceu: #1C2B4A; --ceu-2: #152036; --astro: #7E97DE; --astro-forca: 30%; }
+[data-hora=madrugada] { --fundo: #0D131D; --papel: #161F2D; --poco: #172130; --folha: #131C29; --ceu: #1B2140; --ceu-2: #131930; --astro: #A9B4F2; --astro-forca: 26%; }
+.virando body { transition: background-color 2s linear; }                  /* a hora mudou com o jogo aberto */
 
-/* Letra. Seis tamanhos, nada abaixo de 13px */
-.t-1 { font-size: 1.75rem; line-height: 2.25rem; font-weight: 800; letter-spacing: -.02em; text-wrap: balance; }      /* título de tela */
-.t-2 { font-size: 1.25rem; line-height: 1.75rem; font-weight: 800; letter-spacing: -.01em; text-wrap: balance; }      /* pergunta, seção */
-.t-3 { font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; }                                                 /* nome de item */
-.t-nota { font-size: .9375rem; line-height: 1.375rem; color: var(--fraca); } .t-mini { font-size: .8125rem; line-height: 1.125rem; font-weight: 700; color: var(--fraca); }
-.numero { font-variant-numeric: tabular-nums; } .numerao { font-size: 2.5rem; line-height: 3rem; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.festivo { font: 400 3rem/1 'Seis', 'Nunito Sans', sans-serif; letter-spacing: 0; }                                   /* só SUBIU DE NÍVEL e comemoração */
+/* ---------- 4 · BASE ---------- */
+*, ::before, ::after { box-sizing: border-box; }
+html { height: 100%; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; min-height: 100%; background: var(--fundo); color: var(--tinta); font: 500 .9375rem/1.375rem var(--letra); font-synthesis: none; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; border: 0; } ul, ol { list-style: none; } img, svg { display: block; } img { -webkit-user-drag: none; } b, strong { font-weight: 600; } [hidden] { display: none !important; }
+button, input, select, textarea { font: inherit; color: inherit; } button { background: none; border: 0; margin: 0; padding: 0; cursor: pointer; text-align: inherit; touch-action: manipulation; } a { color: inherit; } ::placeholder { color: var(--apoio); opacity: 1; }
+/* foco é tinta, por fora e com respiro. Selecionado é verde e por dentro. Um nunca parece o outro */
+:focus { outline: none; } :focus-visible { outline: 2.5px solid var(--tinta); outline-offset: 2px; border-radius: var(--canto-p); } .sem-anel:focus-visible { outline: none; }   /* .sem-anel: o foco voltou para quem está jogando com o dedo (base.js) */
+.ic { width: 24px; height: 24px; flex: none; display: block; } .ic.p { width: 20px; height: 20px; } .ic.g { width: 32px; height: 32px; } .traco { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.ouro { fill: var(--ouro-hoje); } .moeda .olho { fill: #4A2E00; } .moeda .marca { fill: none; stroke: #4A2E00; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* Ícones */
-.ic { width: 24px; height: 24px; flex: none; display: block; } .ic.p { width: 20px; height: 20px; } .ic.g { width: 32px; height: 32px; } .ic .traco { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.moeda .ouro, .seta-pixel .ouro { fill: var(--ouro); } .moeda .marca { fill: none; stroke: var(--ouro-texto); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } :root[data-tema=escuro] .moeda .marca { stroke: #7A5600; } .seta-pixel { width: 18px; height: 18px; shape-rendering: crispEdges; }
-.figura { --f1: var(--azul); --f2: var(--azul-suave); width: 38px; height: 38px; flex: none; display: block; } .figura.p { width: 28px; height: 28px; } .figura .f1 { fill: var(--f1); } .figura .f2 { fill: var(--f2); } .figura .ft1, .figura .ft2 { fill: none; stroke: var(--f1); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } .figura .ft2 { stroke: var(--f2); }
+/* ---------- 5 · TEXTO. Três pesos: 500 conversa, 600 nomeia, 700 só em número grande ---------- */
+.cartaz { font: 600 2rem/2.4375rem var(--letra); letter-spacing: -.028em; text-wrap: balance; }   /* festa e capa */
+.t1 { font: 600 1.6875rem/2.125rem var(--letra); letter-spacing: -.024em; text-wrap: balance; }    /* título da tela */
+.t2 { font: 600 1.3125rem/1.6875rem var(--letra); letter-spacing: -.018em; text-wrap: balance; }   /* título de seção e de folha */
+.t3 { font: 600 1rem/1.375rem var(--letra); letter-spacing: -.006em; }                             /* nome de linha e de cartão */
+.nota { font: 500 .875rem/1.25rem var(--letra); color: var(--apoio); text-wrap: pretty; }          /* apoio */
+.mini { font: 500 .8125rem/1.125rem var(--letra); color: var(--apoio); }                           /* legenda */
+.num { font-weight: 700; line-height: 1.1; letter-spacing: -.02em; font-feature-settings: 'tnum'; } .xp { color: var(--ouro-texto); font-weight: 600; font-feature-settings: 'tnum'; white-space: nowrap; }
+.marco { display: grid; } .marco .num { font-size: 2.75rem; line-height: 3rem; letter-spacing: -.04em; }   /* o número da tela: um por tela */
+@media (max-height: 780px) and (max-width: 899px) { .t1 { font-size: 1.5rem; line-height: 1.9375rem; } }
 
-/* Página. Tudo mora numa coluna de até 480px */
-#jogo { position: relative; max-width: 480px; margin: 0 auto; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--fundo); }
-.pagina { padding: calc(env(safe-area-inset-top) + 24px) var(--lado) 32px; display: grid; gap: 32px; align-content: start; } .secao { display: grid; gap: 12px; } .linha { display: flex; align-items: center; gap: 12px; } .linha.pontas { justify-content: space-between; }
-@media (max-width: 359px) { :root { --lado: 20px; } }
+/* ---------- 6 · PEÇAS. A quina (borda de baixo mais escura) quer dizer "aperta": o que não se aperta não tem quina ---------- */
+/* cartão: superfície que agrupa. --c pinta com um tom suave */
+.cartao { position: relative; min-width: 0; padding: var(--v4); border-radius: var(--canto-g); background: var(--c, var(--papel)); box-shadow: inset 0 0 0 1px var(--linha), var(--s1); } .cartao[style*='--c'] { box-shadow: var(--s1); }
 
-/* Botões. Um principal por tela */
-.botao { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: var(--r2); font-weight: 800; font-size: 1.0625rem; line-height: 1.25; text-align: center; background: var(--papel-2); color: var(--tinta); transition: transform var(--ligeiro) var(--curva), background-color var(--ligeiro), opacity var(--ligeiro); }
-.botao:active { transform: scale(.97); } .botao.principal { min-height: 56px; background: var(--verde); color: var(--sobre-cor); } .botao.vestido { background: var(--tinta); color: var(--fundo); } .botao.texto { background: none; color: var(--fraca); } .botao.perigo { background: var(--coral-suave); color: var(--coral-texto); } .botao.largo { display: flex; width: 100%; } .botao.curto { min-height: 44px; padding: 0 16px; font-size: .9375rem; } .botao:disabled, .botao[aria-disabled=true] { opacity: .45; }
-.redondo { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--tinta); transition: transform var(--ligeiro) var(--curva), background-color var(--ligeiro); } .redondo:active { transform: scale(.92); background: var(--papel-2); } .redondo.cheio { background: var(--papel); box-shadow: var(--sombra); }
+/* botão: um cheio por tela */
+.botao { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 54px; padding: 8px 20px 10px; border-radius: 18px; background: var(--verde); color: var(--sobre-verde); box-shadow: inset 0 -3px 0 var(--verde-fundo), var(--s1); font: 600 1.0625rem/1.375rem var(--letra); letter-spacing: -.008em; text-align: center; text-decoration: none; transition: transform var(--rapido) var(--sai), box-shadow var(--rapido); }
+.botao:active { transform: translateY(2px) scale(.99); box-shadow: inset 0 -1px 0 var(--verde-fundo); } .botao:focus-visible { border-radius: 18px; }
+.botao.segundo { background: var(--papel); color: var(--tinta); box-shadow: inset 0 0 0 1px var(--linha), inset 0 -3px 0 var(--linha), var(--s1); } .botao.segundo:active { box-shadow: inset 0 0 0 1px var(--linha); }
+.botao.apaga { background: var(--erro-suave); color: var(--erro); box-shadow: none; }
+.botao:is(.falta, :disabled) { background: var(--poco); color: var(--apoio); box-shadow: none; cursor: default; }                /* ainda não dá: o próprio botão diz o que falta */
+.botao.menor { width: auto; min-height: 44px; padding: 6px 16px 8px; border-radius: 14px; font-size: .9375rem; }
+.botao[aria-busy=true] { pointer-events: none; } .botao[aria-busy=true]::after { content: ''; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid color-mix(in srgb, currentColor 30%, transparent); border-top-color: currentColor; animation: roda .8s linear infinite; } @keyframes roda { to { transform: rotate(1turn); } }
 
-/* Atalho de atividade */
-.atalhos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .atalho { display: grid; justify-items: center; gap: 6px; padding: 4px 0; font-size: .9375rem; line-height: 1.25rem; font-weight: 700; transition: transform var(--ligeiro) var(--curva); } .atalho:active { transform: scale(.95); }
-.atalho .base { display: grid; place-items: center; width: 68px; height: 64px; border-radius: var(--r3); background: var(--papel); box-shadow: var(--sombra); transition: background-color var(--calmo); } .atalho[aria-pressed=true] .base { background: var(--verde); color: var(--sobre-cor); box-shadow: none; } .atalho .base .ic { width: 32px; height: 32px; } .atalho .base .traco { stroke-width: 2.8; }
+/* botão de texto: o terceiro caminho. No meio de uma frase ele ganha sublinhado e guarda 44 px de toque */
+.palavra { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 6px; color: var(--verde-texto); font: 600 .9375rem/1.25rem var(--letra); } .palavra .ic { width: 20px; height: 20px; }
+p .palavra { min-height: 0; padding: 0; font: inherit; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; } p .palavra::after { content: ''; position: absolute; inset: -11px -4px; }
+.redondo { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; color: var(--apoio); transition: transform var(--rapido) var(--sai); } .redondo .ic { width: 22px; height: 22px; } .redondo:active { transform: scale(.92); } .redondo:focus-visible { border-radius: 50%; outline-offset: -2px; } .redondo.cheio { background: var(--papel); color: var(--tinta); box-shadow: inset 0 0 0 1px var(--linha), var(--s1); }
 
-/* Lista: linhas soltas no fundo, sem caixa em volta */
-.lista { display: grid; list-style: none; padding: 0; } .item { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 0; width: 100%; text-align: left; } .lista > * + * { border-top: 1px solid var(--linha); } .item .meio { flex: 1; min-width: 0; } .item .meio > * { display: block; } .item .t-3, .item .t-nota { overflow-wrap: anywhere; } .item > .ic:last-child { color: var(--fraca); }
-.marcar { width: 44px; height: 44px; flex: none; display: grid; place-items: center; } .marcar::before { content: ''; grid-area: 1/1; width: 32px; height: 32px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--fraca) 65%, transparent); transition: background-color var(--ligeiro), border-color var(--ligeiro); } .marcar .ic { grid-area: 1/1; opacity: 0; width: 20px; height: 20px; color: var(--sobre-cor); } .marcar[aria-pressed=true]::before { background: var(--verde); border-color: var(--verde); } .marcar[aria-pressed=true] .ic { opacity: 1; } .marcar .traco { stroke-width: 3; }
+/* chip: escolher entre vários, ou um atalho curto dentro da linha (.agir abre, .leve desfaz). 36 ou 30 px à vista, 44 no toque */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; } .chip { position: relative; display: inline-flex; align-items: center; flex: none; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: var(--redondo); background: var(--papel); box-shadow: inset 0 0 0 1px var(--linha); font: 600 .875rem/1.125rem var(--letra); white-space: nowrap; } .chip::after { content: ''; position: absolute; inset: -4px 0; } .chip:active { transform: scale(.97); } .chip:focus-visible { border-radius: var(--redondo); } .chip .ic { width: 18px; height: 18px; margin-left: -3px; }
+.chip:is([aria-pressed=true], [aria-checked=true]), .chip.agir { background: var(--verde-suave); color: var(--verde-texto); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--verde) 55%, transparent); }
+.chip:is(.agir, .leve) { min-height: 30px; padding: 0 12px; font-size: .8125rem; } .chip:is(.agir, .leve)::after { inset: -7px 0; } .chip.agir { box-shadow: none; } .chip.leve { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--fio) 60%, transparent); }
 
-/* Peças */
-.abas { display: flex; gap: 4px; padding: 4px; border-radius: var(--r2); background: var(--papel-2); } .abas > button { flex: 1; min-height: 44px; border-radius: var(--r1); font-weight: 700; font-size: .9375rem; color: var(--fraca); transition: background-color var(--ligeiro), color var(--ligeiro); } .abas > [aria-selected=true], .abas > [aria-pressed=true] { background: var(--escolhida); color: var(--tinta); box-shadow: 0 1px 3px rgba(32,35,52,.1); }
-.barra { display: block; height: 8px; border-radius: 8px; background: color-mix(in srgb, var(--tinta) 10%, transparent); overflow: hidden; } .barra > i { display: block; height: 100%; border-radius: 8px; background: var(--verde); transform-origin: left; transition: width .6s var(--curva); }
-.etiqueta { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 99px; font-size: .8125rem; line-height: 1.125rem; font-weight: 800; background: var(--papel-2); color: var(--fraca); } .etiqueta.boa { background: var(--verde-suave); color: var(--verde-texto); } .etiqueta.ouro { background: var(--ouro-suave); color: var(--ouro-texto); }
-.saldo { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-variant-numeric: tabular-nums; } .cartao { padding: 20px; border-radius: var(--r3); background: var(--papel); box-shadow: var(--sombra); }   /* raro: no máximo um por tela */
-.campo { display: grid; gap: 8px; font-weight: 700; } .campo > input, .campo > select, .campo > textarea, input.solto { width: 100%; min-height: 52px; padding: 12px 16px; border: 1.5px solid color-mix(in srgb, var(--fraca) 55%, transparent); border-radius: var(--r2); background: var(--papel); font-weight: 500; font-size: 1.0625rem; } .campo > :focus, input.solto:focus { border-color: var(--azul); outline: none; box-shadow: 0 0 0 3px var(--azul-fundo); }
-.campo > select { appearance: none; -webkit-appearance: none; padding-right: 44px; background-image: linear-gradient(45deg, transparent 50%, var(--fraca) 50%), linear-gradient(135deg, var(--fraca) 50%, transparent 50%); background-size: 6px 6px; background-position: right 22px top 50%, right 16px top 50%; background-repeat: no-repeat; }
-::placeholder { color: var(--fraca); opacity: 1; }
-.opcoes { display: flex; flex-wrap: wrap; gap: 8px; } .opcao { min-height: 44px; padding: 0 16px; border-radius: 99px; background: var(--papel-2); font-weight: 700; font-size: .9375rem; transition: background-color var(--ligeiro); } .opcao[aria-pressed=true], .opcao[aria-checked=true] { background: var(--tinta); color: var(--fundo); }
-.interruptor { width: 52px; height: 32px; flex: none; border-radius: 99px; background: color-mix(in srgb, var(--fraca) 45%, transparent); position: relative; transition: background-color var(--calmo); } .interruptor::after { content: ''; position: absolute; inset: 3px auto 3px 3px; width: 26px; border-radius: 50%; background: #fff; transition: transform var(--calmo) var(--curva); } .interruptor[aria-checked=true] { background: var(--verde); } .interruptor[aria-checked=true]::after { transform: translateX(20px); }
+/* lista: um cartão com linhas. Linha solta, sem cartão, também vale */
+.lista { border-radius: var(--canto-g); background: var(--papel); box-shadow: inset 0 0 0 1px var(--linha), var(--s1); padding: 2px 16px; }
+.linha { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 0; } .linha + .linha, li + li > .linha { border-top: 1px solid var(--linha); } .linha > .meio { flex: 1; min-width: 0; overflow-wrap: anywhere; } .linha > :is(a, button).meio { min-height: 44px; } .linha :is(.t3, .nota, .mini) { display: block; } .linha > .valor { color: var(--apoio); font-size: .875rem; } .linha > .ic:last-child { width: 18px; height: 18px; color: var(--apoio); margin-right: -3px; }
+.linha > .coisa { width: 40px; height: 40px; flex: none; border-radius: 13px; background: var(--c, var(--poco)); display: grid; place-items: center; } .linha > .coisa img { width: 34px; height: 34px; object-fit: contain; }
 
-/* Navegação */
-#nav { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); padding: 4px 12px calc(6px + env(safe-area-inset-bottom)); background: var(--fundo); } #nav[hidden] { display: none; } .aba { display: grid; justify-items: center; align-content: center; gap: 2px; height: 56px; font-size: .8125rem; line-height: 1rem; font-weight: 700; color: var(--fraca); position: relative; } .aba .ic { width: 26px; height: 26px; } .aba[aria-current=page] { color: var(--tinta); } .aba[aria-current=page] .ic { color: var(--verde-texto); } .aba .ponto { position: absolute; top: 6px; left: calc(50% + 12px); width: 8px; height: 8px; border-radius: 50%; background: var(--coral); }
+/* selo de feito e o anel que vira selo */
+.selo { display: grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--verde); color: var(--sobre-verde); } .selo .ic { width: 15px; height: 15px; } .selo .traco { stroke-width: 3; }
+.marcar { position: relative; display: grid; place-items: center; width: 44px; height: 44px; margin: -6px -8px -6px 0; flex: none; } .marcar::before { content: ''; grid-area: 1/1; width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--fio); } .marcar .selo { grid-area: 1/1; width: 28px; height: 28px; transform: scale(0); transition: transform var(--medio) var(--mola); } .marcar .selo .ic { width: 18px; height: 18px; } .marcar[aria-pressed=true] .selo { transform: none; } .marcar:focus-visible { border-radius: 50%; }
 
-/* Folha que sobe, aviso, vazio */
-.veu { position: fixed; inset: 0; z-index: 40; background: var(--veu); animation: surge var(--calmo); } .folha-sobe { position: fixed; inset: auto 0 0; z-index: 41; max-width: 480px; margin: 0 auto; max-height: calc(100dvh - 48px); display: flex; flex-direction: column; border-radius: 28px 28px 0 0; background: var(--fundo); box-shadow: var(--sombra-alta); animation: sobe var(--calmo) var(--curva); } .folha-sobe .cabeca { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 12px 8px var(--lado); } .folha-sobe .corpo { overflow: auto; overscroll-behavior: contain; padding: 8px var(--lado) 24px; } .folha-sobe .acoes { display: grid; gap: 8px; padding: 12px var(--lado) calc(16px + env(safe-area-inset-bottom)); }
-.aviso { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 8px 8px 20px; border-radius: var(--r2); background: var(--tinta); color: var(--fundo); font-weight: 700; font-size: .9375rem; animation: sobe var(--calmo) var(--curva); } .aviso button { min-height: 44px; padding: 0 12px; font-weight: 800; color: var(--verde); } :root[data-tema=escuro] .aviso button { color: var(--verde-texto); } .vazio { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 32px 0; }
-@keyframes surge { from { opacity: 0; } } @keyframes sobe { from { transform: translateY(24px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } } .sem-movimento *, .sem-movimento ::before { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+/* barra de progresso. Base = o que já era seu; ponta clara = o que entrou hoje. --p e --p0 vão de 0 a 100. Dourada é XP; .verde é outro progresso; .vida é a do chefe, em tinta: verde diria feito, e laranja, movimento */
+.barra { position: relative; display: block; height: 7px; } .barra .trilho { position: absolute; inset: 0; border-radius: 7px; background: var(--trilho); overflow: hidden; contain: paint; } .barra i { position: absolute; inset: 0; border-radius: inherit; background: var(--ouro-hoje); transform: translateX(calc(-100% + var(--p, 0) * 1%)); transition: transform var(--calmo) var(--sai); } .barra .era { background: var(--ouro); transform: translateX(calc(-100% + var(--p0, 0) * 1%)); } .barra.verde i { background: var(--verde); } .barra.vida i { background: var(--tinta); } .barra.seca i { transition: none; }
+
+/* balão: fala de alguém. A ponta é um canto fechado, do lado de quem fala */
+.balao { width: fit-content; max-width: 34ch; padding: 12px 16px; border-radius: 20px 20px 20px 6px; background: var(--papel); box-shadow: inset 0 0 0 1px var(--linha), var(--s1); text-wrap: pretty; } .balao.meu { margin-left: auto; border-radius: 20px 20px 6px 20px; background: var(--verde-suave); box-shadow: none; } .balao.dela { border-radius: 20px 20px 6px 20px; }
+
+/* vazio: um objeto do mundo, uma frase, um caminho */
+.vazio { display: grid; justify-items: center; gap: 6px; padding: var(--v5) var(--v4); text-align: center; } .vazio > img { width: 88px; height: 88px; object-fit: contain; margin-bottom: 4px; } .vazio > p { max-width: 30ch; text-wrap: balance; } .vazio > .botao { width: auto; margin-top: 12px; padding-inline: 24px; }
+
+/* cabeçalho de tela: título grande na tela de aba, voltar mais título médio na tela de dentro. No máximo duas ações à direita */
+.topo { display: flex; align-items: center; gap: 4px; min-height: var(--topo-alto); margin-inline: -11px; } .topo > :is(h1, h2, h3, .meio) { flex: 1; min-width: 0; padding-left: 11px; } .topo > .redondo:first-child + * { padding-left: 2px; } .topo > .palavra:last-child { margin-right: 5px; }
+/* letra grande: o título da aba fica com a linha dele e as ações descem */ .letra-grande .topo { flex-wrap: wrap; } .letra-grande .topo > :is(h1, h2):first-child { flex: 1 0 100%; }
+
+/* disco: o pedestal redondo, um só no jogo inteiro. Largura em --disco; espessura, quina e sombra acompanham. É css e não imagem porque está na primeira visita e tem de aparecer na hora; o alvo em 3D que ele copia é arte/oficina/pedestal.
+   Duas peças: ::before é a parede do aro (lateral reta, brilho à esquerda, luz fria na ponta direita, quina de baixo na sombra); ::after é a face de papel com o friso do aro em volta. O friso é a borda transparente, mais fina atrás e na frente como a vista manda; a face leva uma faixa de luz e um reflexo leve embaixo de quem pousa.
+   contato: a sombra curta de quem pousa. Dentro do disco ela já nasce no meio da face, que é onde a base da figura encosta. Mais de uma coisa no disco: uma .contato para cada, com --x e --y (em % da face) e --contato (largura) */
+.disco { --disco-e: calc(var(--disco) * .03); position: absolute; left: 50%; bottom: var(--disco-e); display: block; width: var(--disco); aspect-ratio: 3.5; transform: translateX(-50%); border-radius: 50%; isolation: isolate; pointer-events: none; box-shadow: 0 calc(var(--disco) * .034) calc(var(--disco) * .012) calc(var(--disco) * -.018) rgb(var(--sombra) / var(--disco-peso)), 0 calc(var(--disco) * .1) calc(var(--disco) * .11) calc(var(--disco) * -.035) rgb(var(--sombra) / var(--disco-peso)); }
+.disco::before, .disco::after { content: ''; position: absolute; box-sizing: border-box; }
+.disco::before { inset: 50% 0 calc(var(--disco-e) * -1); border-radius: 0 0 50% 50% / 0 0 calc(var(--disco) / 7) calc(var(--disco) / 7); background: radial-gradient(30% 60% at 31% 84%, color-mix(in srgb, var(--aro-luz) 80%, transparent), transparent), linear-gradient(90deg, var(--aro-ponta), var(--aro) 16% 66%, var(--aro-ponta) 90%, var(--aro-frio)); box-shadow: inset 0 calc(var(--disco) * -.0075) calc(var(--disco) * .006) calc(var(--disco) * -.003) var(--aro-fundo); }
+.disco::after { inset: 0; border: solid transparent; border-width: calc(var(--disco) * .0055) calc(var(--disco) * .0145); border-radius: 50%; background: radial-gradient(26% 70% at 50% 66%, var(--disco-reflexo), transparent) padding-box, linear-gradient(108deg, transparent 6%, var(--disco-luz) 36%, transparent 68%) padding-box, radial-gradient(closest-side, var(--disco-face) 30%, var(--disco-face-2) 88%, var(--disco-borda) 99%) padding-box, radial-gradient(26% 40% at 30% 100%, rgb(255 255 255 / .75), transparent) border-box, radial-gradient(18% 46% at 88% 84%, rgb(255 255 255 / .7), transparent) border-box, linear-gradient(var(--aro) 30%, var(--aro-luz)) border-box; }
+.contato { position: absolute; z-index: 1; left: var(--x, 50%); top: var(--y, 55%); display: block; width: var(--contato, 48%); aspect-ratio: 3.6; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgb(var(--sombra) / var(--contato-peso)) 18%, rgb(var(--sombra) / calc(var(--contato-peso) * .55)) 52%, transparent); pointer-events: none; } .contato:is(.da-pessoa, .da-bicho), :is(.eu-palco, .batente, .pl-quem, .en-elenco) .contato { opacity: .5; }   /* pessoa e bicho já trazem a sombra do pé no próprio desenho: aqui fica só um fundo macio */ [data-tema=escuro] .contato:is(.da-pessoa, .da-bicho), [data-tema=escuro] :is(.eu-palco, .batente, .pl-quem, .en-elenco) .contato { opacity: .85; } .fs-palco:has(.fs-vivo:not(.pessoa) [data-tem=reserva]) .contato.da-bicho { --x: 35.5%; --y: 68%; }   /* na foto pronta o bicho senta mais para o meio que no 3D: a sombra vai junto */
+/* de noite, fora de casa: o boneco vivo já recebe a luz do estúdio apagado (js/vivo/estudio.js, horaDe). A figura parada foi fotografada de dia; aqui ela perde um pouco da luz de cima e ganha a mesma beira fria */
+[data-tema=escuro] :is(.eu-palco, .batente, .fs-palco, .lj-modelo, .lj-gente, .cr-palco, .pl-quem, .en-elenco, .tu-podio) :is(.parada:not(.sombra), .efigie:not(.da-peca, .da-casa) > img, [data-tem=capa] > .vivo > img.quarto) { filter: brightness(.96) saturate(.97) drop-shadow(.6px -.7px .6px rgb(140 178 255 / .55)); }
+
+/* clarão: a luz da hora atrás de quem está no pedestal */
+.clarao { position: absolute; left: 50%; bottom: 0; width: 330px; height: 300px; transform: translate(-50%, 14%); background: radial-gradient(closest-side, var(--astro) 20%, transparent); opacity: var(--astro-forca); pointer-events: none; }
+
+/* ---------- 7 · FIGURA solta, feita por ui/palco.js: corpo inteiro, busto, rosto, pet, peça. Quem usa dá a altura ou a largura ---------- */
+.efigie { position: relative; display: block; overflow: hidden; } .efigie img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; } .efigie.busto, .efigie.rosto { aspect-ratio: 1; } .efigie.busto img { position: absolute; width: 112%; height: auto; left: -4%; top: -3%; } .efigie.rosto img { position: absolute; width: 150%; height: auto; left: -24%; top: -8%; } .efigie.inteiro { aspect-ratio: .75; }
+.simbolo { --t: var(--tinta); --o: var(--verde); width: 56px; height: auto; } .simbolo .olho-d { transform-origin: 71% 24%; } .espera .olho-d { animation: pisca 1.6s infinite; } @keyframes pisca { 0%, 60%, 100% { transform: none; } 72% { transform: translateY(-9%); } }
+
+/* ---------- 8 · MOVIMENTO REDUZIDO: tudo chega ao fim na hora. A transição sai de vez: com 1 ms ela valia para tudo, até para o tamanho da letra, e quem mede o texto logo depois de trocar lia o tamanho antigo ---------- */
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; } }
+.calmo *, .calmo ::before, .calmo ::after { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }

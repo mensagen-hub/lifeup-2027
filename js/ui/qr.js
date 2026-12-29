@@ -1,5 +1,5 @@
-// QR Code no modo byte, versões 1 a 20. qr(texto) devolve uma matriz de booleanos (true = escuro) ou null se não couber.
-// Tabelas da norma ISO 18004, índice = versão - 1: [correção por bloco, número de blocos]
+
+
 const TAB = {
   M: { bits: 0, ec: [10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26], n: [1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16] },
   L: { bits: 1, ec: [7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28], n: [1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8] },
@@ -36,7 +36,7 @@ function nota(m, T) {
 
 export function qr(texto) {
   const bytes = new TextEncoder().encode(String(texto)); let v, N; const cabe = (a, n) => 4 + (a < 10 ? 8 : 16) + bytes.length * 8 <= cabem(a, n) * 8;
-  // correção M enquanto o desenho ainda é pequeno; depois L, para os quadradinhos não ficarem miúdos demais
+  
   for (v = 1; v <= 20; v++) if (N = v <= 8 && cabe(v, 'M') ? 'M' : (v > 8 || !cabe(8, 'M')) && cabe(v, 'L') ? 'L' : null) break; if (!N) return null;
   const T = v * 4 + 17, m = new Uint8Array(T * T), fixo = new Uint8Array(T * T), F = (x, y, b) => { if (x >= 0 && y >= 0 && x < T && y < T) { m[y * T + x] = b ? 1 : 0; fixo[y * T + x] = 1; } };
   for (let i = 0; i < T; i++) { F(6, i, i % 2 === 0); F(i, 6, i % 2 === 0); }
@@ -48,4 +48,9 @@ export function qr(texto) {
   const aplica = k => { for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (!fixo[y * T + x] && !MASC[k](x, y)) m[y * T + x] ^= 1; };
   let melhor = 0, menor = Infinity; for (let k = 0; k < 8; k++) { aplica(k); formato(k); const n = nota(m, T); if (n < menor) { menor = n; melhor = k; } aplica(k); }
   aplica(melhor); formato(melhor); return Array.from({ length: T }, (_, y) => Array.from(m.subarray(y * T, (y + 1) * T), Boolean));
+}
+ 
+export function desenhoQr(texto, rotulo = 'Código para apontar a câmera', lado = 172) {
+  const m = qr(texto); if (!m) return null; const dpr = Math.max(1, globalThis.devicePixelRatio || 1), n = m.length + 8, k = Math.max(2, Math.floor(lado * dpr / n)), c = document.createElement('canvas'); c.width = c.height = n * k; c.style.width = c.style.height = `${Math.round(n * k / dpr * 100) / 100}px`; c.className = 'qr'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', rotulo);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, n * k, n * k); g.fillStyle = '#111'; m.forEach((l, y) => l.forEach((v, x) => { if (v) g.fillRect((x + 4) * k, (y + 4) * k, k, k); })); return c;
 }

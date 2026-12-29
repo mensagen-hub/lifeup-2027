@@ -1,4 +1,4 @@
-// Sons de fliperama e brinquedo, sintetizados na hora. Nada toca antes do primeiro toque. som('ficha')
+
 let a, saida, eco, quieto = false, chiado; const hz = n => 440 * 2 ** ((n - 69) / 12);
 export const mudo = q => { quieto = q; if (q && a?.state === 'running') a.suspend().catch(() => {}); else if (!q && a) a.resume().catch(() => {}); };
 export function liga() {
@@ -7,7 +7,7 @@ export function liga() {
     if (!a) {
       a = new (window.AudioContext || window.webkitAudioContext)(); const junta = a.createDynamicsCompressor(), doce = a.createBiquadFilter(); junta.threshold.value = -16; junta.ratio.value = 5; doce.type = 'lowpass'; doce.frequency.value = 7200;
       saida = a.createGain(); saida.gain.value = .3; saida.connect(doce).connect(junta).connect(a.destination);
-      // sala pequena: um quarto com tapete, não uma catedral
+      
       const n = a.sampleRate * .34 | 0, b = a.createBuffer(2, n, a.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.4; }
       eco = a.createConvolver(); eco.buffer = b; const g = a.createGain(); g.gain.value = .2; eco.connect(g).connect(doce);
       const m = a.sampleRate * .4 | 0; chiado = a.createBuffer(1, m, a.sampleRate); const d = chiado.getChannelData(0); for (let i = 0; i < m; i++) d[i] = Math.random() * 2 - 1;
@@ -16,15 +16,15 @@ export function liga() {
   } catch {}
 }
 const caixa = (t, d, v, sobe = .003) => { const g = a.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + sobe); g.gain.exponentialRampToValueAtTime(.0001, t + d); g.connect(saida); return g; };
-// nota simples: onda, altura que escorrega
+
 function nota(f, t, d, { v = .1, onda = 'triangle', ate, sala = 0 } = {}) { const o = a.createOscillator(), g = caixa(t, d, v); o.type = onda; o.frequency.setValueAtTime(f, t); if (ate) o.frequency.exponentialRampToValueAtTime(ate, t + d * .8); o.connect(g); if (sala) g.connect(eco); o.start(t); o.stop(t + d + .02); }
-// sino de metal: uma onda modula a outra (moeda, ficha, medalha)
+
 function sino(f, t, d, v = .1, k = 3.01, brilho = 2.4) { const o = a.createOscillator(), m = a.createOscillator(), mg = a.createGain(), g = caixa(t, d, v, .002); o.frequency.value = f; m.frequency.value = f * k; mg.gain.setValueAtTime(f * brilho, t); mg.gain.exponentialRampToValueAtTime(f * .02, t + d * .6); m.connect(mg).connect(o.frequency); o.connect(g); g.connect(eco); for (const x of [o, m]) { x.start(t); x.stop(t + d + .02); } }
-// tecla de madeira de brinquedo
+
 const tecla = (n, t, v = .13, d = .22) => { nota(hz(n), t, d, { v, sala: 1 }); nota(hz(n) * 4, t, .05, { v: v * .3, onda: 'sine' }); };
-// sopro de ruído filtrado: papel, plástico, vento
+
 function sopro(t, d, v, f0, f1 = f0, q = 1.2, tipo = 'bandpass') { const b = a.createBufferSource(), f = a.createBiquadFilter(), g = caixa(t, d, v, d * .15); b.buffer = chiado; f.type = tipo; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); b.connect(f).connect(g); b.start(t, Math.random() * .1, d + .05); }
-// som de fliperama: quadrada fina
+
 const arcade = (n, t, d, v = .035) => nota(hz(n), t, d, { v, onda: 'square' });
 const seq = (ns, p, f) => t => ns.forEach((n, i) => n && f(n, t + i * p, i));
 const S = {

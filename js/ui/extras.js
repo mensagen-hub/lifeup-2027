@@ -1,4 +1,4 @@
-// Pontes. As telas moram em medalhas.js, chefe.js, retro.js e ajustes.js; este arquivo só guarda os nomes que outras telas chamam.
+
 export const abreChefe = (...a) => import('./chefe.js').then(m => m.abreChefe(...a));
 export const conquistas = (...a) => import('./medalhas.js').then(m => m.conquistas(...a));
 export const abreConquista = (...a) => import('./medalhas.js').then(m => m.abreConquista(...a));

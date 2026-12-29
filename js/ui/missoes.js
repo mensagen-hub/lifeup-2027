@@ -1,153 +1,167 @@
-// Evolução: semana, mês e ano num gráfico só de cada vez; o dia escolhido no gráfico é a lista de baixo. Daqui saem o detalhe e a criação de meta.
-import { J, muda, registra, h, ic, hoje, agora, R, M, E, num, contexto, conclui, desfaz, alvoMeta, alvoHoje, alvoCtx, premios, refaz, semXP, tarde } from './app.js';
-import { comFoco, figura, troca, aviso, folha, pergunta, vazio, vibra, calmo } from './base.js';
-import { CATEGORIAS, MODELOS } from '../jogo/modelos.js';
-import { MOMENTOS, momentoDe, leveDe, temLeve, estaLeve, naoHoje, achados, TOTAL_ACHADOS } from '../jogo/ciclo.js';
-import { textos } from '../jogo/textos.js';
+
+
+import { J, registra, h, ic, hoje, R, conclui, desfaz, alvoMeta, alvoHoje, premios, refaz, semXP, tarde, resumo, num, CENAS, E } from './app.js';
+import { comFoco, troca, aviso, vibra, calmo } from './base.js';
+import { marcar, botao, palavra, folha, chip, tom, num as placar } from './pecas.js';
+import { ATALHOS, painel, atalhoDa, avulsa, foraDoPainel } from '../jogo/atalhos.js';
+import { leveDe, temLeve, estaLeve, naoHoje, achados, TOTAL_ACHADOS } from '../jogo/ciclo.js';
+import { corpo, coisa, ambiente } from './palco.js';
+import { CUIDADO, cartaoDeCuidado, escreveNome, escreveVarias } from './cuidados.js';
+import { placarDeXP, POUSO } from './recompensa.js';
+import { riscos, lugares } from './altura.js';
+import { noTamanho, gruda } from './recorte.js';
+import { medalha } from './lembranca.js';
+import { FICHA, figuraChefe } from './chefes.js';
+import { extenso, maiuscula, minuscula } from './palavras.js';
+import { quadroDe, ALVO } from './frase.js';
+import { nomeDaMeta, nomeDoFeito } from '../jogo/modelos.js';
+import { MES, L7, D7, abreMeta, abreGuardadas, criaMeta, freqTexto, soma, porExtenso } from './meta.js';
 import { som } from './som.js';
 import { estilo } from './estilo.js';
-await estilo('evolucao');
+await Promise.all([estilo('pecas'), estilo('inicio'), estilo('evolucao')]);
+export { MES, freqTexto, metaDe, figuraDe, abreMeta, criaMeta, formMeta } from './meta.js'; export const abreAvulsas = () => import('./adulto.js').then(m => m.abreAvulsas());
 
-const L7 = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], D7 = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], NM = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-export const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-const maiuscula = t => t[0].toUpperCase() + t.slice(1), n1 = (n, um, varios) => n === 1 ? um : varios, clique = f => (...a) => { som('clique'); f(...a); };
-const porExtenso = d => `${+d.slice(8)} de ${MES[+d.slice(5, 7) - 1]}`, soma = m => J.s.eventos.filter(e => e.m === m.id).reduce((a, e) => a + (e.q ?? 1), 0), ontem = () => R.somaDias(hoje(), -1), marcavel = d => d === hoje() || d === ontem();
-export const freqTexto = f => f.tipo === 'semana' ? (f.vezes === 7 ? 'todo dia' : f.vezes === 1 ? '1 vez por semana' : `${f.vezes} vezes por semana`) : f.tipo === 'dias' ? (f.dias.length === 7 ? 'todo dia' : f.dias.map(d => L7[d]).join(', ')) : 'uma vez no ano';
-export const metaDe = m => ({ id: 'm' + E.idCurto(7), nome: m.missao || m.nome, cat: m.cat, ref: m.id ?? null, freq: m.freq, total: m.total ?? null, unidade: m.unidade || '', por: m.por || 1, prazo: '2027-12-31', dif: m.dif || 2, privada: true, estado: 'ativa', criada: R.diaDe(agora()), lembrete: null, ...(m.tag && { tag: m.tag }), ...(m.momento && { momento: m.momento }) });
-const PELA_TAG = { treino: 'exercicio', livro: 'livro', estudo: 'livro', agua: 'agua', sono: 'sono', cama: 'sono', boleto: 'conta', pendencia: 'conta', casa: 'casa', louca: 'casa', cozinha: 'comida', airfryer: 'comida', delivery: 'comida', mercado: 'comida', saude: 'cuidado', gentileza: 'cuidado', social: 'gente', grana: 'grana', compras: 'grana', projeto: 'carreira', trabalho: 'carreira', bem: 'mente', lugar: 'viver', hobby: 'musica' };
-/** Nome da figura (icones.js) de uma meta, missão ou evento */
-export const figuraDe = m => PELA_TAG[m.tag] || m.cat || m.c || 'livre';
+const n1 = (n, um, varios) => n === 1 ? um : varios, clique = f => (...a) => { som('clique'); f(...a); }, ontem = () => R.somaDias(hoje(), -1), marcavel = d => d === hoje() || d === ontem(), SEIS = new Set(ATALHOS.map(a => a.id)), masc = n => extenso(n).replace('nenhuma', 'nenhum').replace('duas', 'dois').replace('uma', 'um');
+const quando = d => d === hoje() ? 'hoje' : d === ontem() ? 'ontem' : `${[0, 6].includes(R.diaSemana(d)) ? 'no' : 'na'} ${D7[R.diaSemana(d)]}`, forca = q => !q ? 0 : q < 3 ? 1 : q < 5 ? 2 : 3;
+ 
+const cuidadoDe = e => SEIS.has(e.m) ? e.m : atalhoDa((e.t === 'meta' && J.s.metas.find(m => m.id === e.m)) || { tag: e.tag, nome: e.nome }) || 'outra', ORDEM = [...ATALHOS.map(a => a.id), 'outra'];
+const quadroDoCuidado = id => tom(h('span.coisa', coisa(CUIDADO[id].coisa)), CUIDADO[id].coisa), marca1 = id => id === 'outra' ? h('i.demais') : tom(h('i'), CUIDADO[id].coisa);
+ 
+const baixa = matchMedia('(max-height: 780px) and (max-width: 899px)');
 
-/* ---------- marcar: um toque, um aviso com Desfazer, e a festa se teve prêmio ---------- */
-let preso = false;
-function marca(bt, alvo, dia) {
-  if (preso) return; const r = conclui(alvo, dia); if (!r.evento || r.motivo) { aviso('Essa não deu para registrar agora.', { tipo: 'ruim' }); return refaz(); }
-  preso = true; bt.setAttribute('aria-pressed', 'true'); som('feito'); vibra([14, 40, 10]); aviso(r.ganhos.aviso ? semXP(r.ganhos.aviso) : `Feito. +${r.ganhos.xp} XP`, { acao: 'Desfazer', tipo: 'bom', faz: () => { desfaz(r.evento.id); renova(); } });
-  setTimeout(() => { preso = false; refaz(); renova(); if (r.recompensas.length || r.subiu.length || r.metaFeita) premios(r.recompensas, r.subiu, r.metaFeita); }, calmo() ? 60 : 380);
-}
-let renova = () => {};   // a folha aberta por cima, se houver, também se redesenha
-const botaoMarcar = (nome, feita, id, faz, dia) => h('button.marcar', { 'aria-label': `${feita ? 'Desmarcar' : 'Marcar'}: ${nome}`, 'aria-pressed': String(!!feita), 'data-foco': 'p' + id, onclick: e => { if (preso) return; if (feita) { desfaz(`${dia}:${id}`); renova(); } else faz(e.currentTarget); } }, ic('check'));
-
-/* ---------- gráficos ---------- */
-const alturas = new Map();
-function barras(ds, porDia, sel, escolhe) {
-  const topo = Math.max(3, ...ds.map(d => porDia.get(d)?.length || 0)), alt = innerHeight < 640 ? 84 : 108;
-  return h('div.ev-semana', { role: 'group', 'aria-label': 'Dias da semana' }, ds.map(d => {
-    const n = porDia.get(d)?.length || 0, H = n ? Math.round(24 + (alt - 24) * n / topo) : 8, i = h('i', { style: `height:${alturas.get(d) ?? 8}px` }); if (alturas.get(d) !== H) { alturas.set(d, H); requestAnimationFrame(() => requestAnimationFrame(() => { i.style.height = H + 'px'; })); }
-    return h('button.ev-dia' + (n ? '.fez' : ''), { disabled: d > hoje(), 'aria-pressed': String(d === sel), 'data-foco': 'd' + d, 'aria-label': `${d === hoje() ? 'Hoje, ' : ''}${D7[R.diaSemana(d)]}, dia ${+d.slice(8)}: ${n ? `${n} ${n1(n, 'atividade', 'atividades')}` : d > hoje() ? 'ainda vem' : 'livre'}`, onclick: clique(() => escolhe(d)) }, i, h('span', L7[R.diaSemana(d)]));
-  }));
-}
-const diasDoMes = mes => new Date(Date.UTC(+mes.slice(0, 4), +mes.slice(5), 0)).getUTCDate(), folga = mes => (R.diaSemana(mes + '-01') + 6) % 7;
-function calendario(mes, porDia, sel, escolhe) {
-  const f = folga(mes); return h('div.ev-mes', { role: 'group', 'aria-label': `Dias de ${MES[+mes.slice(5) - 1]}` }, [1, 2, 3, 4, 5, 6, 0].map(d => h('span', { 'aria-hidden': 'true' }, L7[d][0].toUpperCase())),
-    Array.from({ length: diasDoMes(mes) }, (_, i) => { const d = `${mes}-${String(i + 1).padStart(2, '0')}`, n = porDia.get(d)?.length || 0; return h('button' + (n ? '.fez' : '') + (d === hoje() ? '.hoje' : ''), { style: i ? '' : `grid-column:${f + 1}`, disabled: d > hoje(), 'aria-pressed': String(d === sel), 'data-foco': 'd' + d, 'aria-label': `${porExtenso(d)}: ${n ? `${n} ${n1(n, 'atividade', 'atividades')}` : 'livre'}`, onclick: clique(() => escolhe(d)) }, h('span', i + 1)); }));
-}
-const NS = 'http://www.w3.org/2000/svg', svg = (n, a, ...f) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); e.append(...f); return e; };
-function dozeMeses(ano, porDia, abre) {
-  return h('div.ev-ano', NM.map((nome, i) => { const mes = `${ano}-${String(i + 1).padStart(2, '0')}`, f = folga(mes), total = diasDoMes(mes); let n = 0;
-    const pontos = Array.from({ length: total }, (_, k) => { const d = `${mes}-${String(k + 1).padStart(2, '0')}`, fez = porDia.has(d), c = f + k; n += fez; return svg('circle', { cx: 5 + c % 7 * 14, cy: 5 + (c / 7 | 0) * 14, r: 5, class: fez ? 'fez' : d > hoje() ? 'adiante' : 'vazia' }); });
-    const futuro = mes > hoje().slice(0, 7); return h('button' + (futuro ? '.futuro' : hoje().startsWith(mes) ? '.agora' : ''), { disabled: futuro, 'aria-label': `${MES[i]}: ${futuro ? 'ainda vem' : `${n} ${n1(n, 'dia', 'dias')} em jogo`}`, onclick: clique(() => abre(mes)) }, h('span.t-mini', nome), futuro ? h('i') : svg('svg', { viewBox: '0 0 94 80', 'aria-hidden': 'true' }, ...pontos)); }));
-}
-
-/* ---------- a tela ---------- */
-let aba = 'semana', dia = null, mesVisto = null;
+let aba = 'semana', dia = null, mesVisto = null, preso = false;
 registra('missoes', (el, op = {}) => {
-  dia = mesVisto = null; if (op.aba) aba = op.aba; const pagina = h('div.pagina.ev'); el.append(pagina);
-  const TABS = [['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano']], abre = id => { aba = id; dia = mesVisto = null; alturas.clear(); mostra(); el.scrollTop = 0; };
-  const escolhe = d => { dia = d; mostra(); }, grande = (n, t) => h('p.ev-grande', h('span.numerao', num(n)), h('span.t-3', t));
-  const feitosPorDia = () => { const p = new Map(); for (const e of J.s.eventos) (p.get(e.d) || p.set(e.d, []).get(e.d)).push(e); return p; };
+  dia = mesVisto = null; if (op.aba) aba = op.aba; el.classList.add('ev'); let volta = 0;
+  const abre = id => { if (aba === id && !dia && !mesVisto) return; aba = id; dia = mesVisto = null; mostra(); }, escolhe = d => { dia = d === dia ? null : d; mostra(); };
+  const porDia = () => { const p = new Map(); for (const e of J.s.eventos) (p.get(e.d) || p.set(e.d, []).get(e.d)).push(e); return p; };
 
-  function mostra() { comFoco(desenha); }
-  function desenha() {
-    const y = el.scrollTop, por = feitosPorDia(), tem = J.s.metas.length > 0; troca(pagina,
-      h('div.linha.pontas.ev-topo', h('h1.t-1', 'Evolução'), (tem || por.size > 0) && h('button.botao.curto', { onclick: clique(criaMeta) }, 'Nova meta')),
-      tem || por.size ? [h('div.abas.ev-abas', { role: 'group', 'aria-label': 'Período' }, TABS.map(([id, n]) => h('button', { 'aria-pressed': String(aba === id), onclick: clique(() => abre(id)) }, n))), { semana, mes, ano }[aba](por)]
-        : vazio('livre', 'Tudo começa com uma', 'Escolha algo pequeno. Ele aparece aqui no dia certo.', h('button.botao.principal', { onclick: clique(criaMeta) }, 'Nova meta')), portas()); el.scrollTop = y;
+   
+  let alvo = .8; const CHAO = 10, eu = noTamanho(corpo(null, null, { alt: `${E.chamaDe(J.s.nome)}, no nível ${resumo().nivel}` }), () => alvo, { chao: CHAO }), rindo = noTamanho(corpo(null, null, { pose: 'feliz' }), () => alvo, { chao: CHAO }); eu.classList.add('eu'); rindo.classList.add('eu', 'rindo');
+  const dito = h('p.dito', { role: 'status' }), marcas = h('div.marcas'), batente = h('section.batente', { 'aria-label': 'Sua altura no jogo' }, h('div.clarao'), h('span.disco', h('i.contato')), h('div.fita'), marcas, eu, dito); let nivelVisto = '', conta = null;
+  function altura() {
+    const n = resumo().nivel, chave = n + (baixa.matches ? 'b' : ''); if (nivelVisto === chave) return; nivelVisto = chave;
+    const casa = CENAS.find(c => c.nivel > n), l = riscos(J.s, baixa.matches ? 3 : 4), onde = lugares(l, baixa.matches); alvo = 1 - onde[l.findIndex(r => r.hoje)] / 100 - CHAO / 100;
+    const avisa = (...o) => clique(() => { clearTimeout(volta); diz(...o, true); volta = setTimeout(() => el.isConnected && dizConta(), 4200); }), falta = casa && casa.nivel - n, longe = casa && (falta === 1 ? 'falta um nível' : `faltam ${masc(falta)} níveis`);
+    troca(marcas, casa && h('button.ev-casa', { 'data-foco': 'casa', 'aria-label': `Nível ${casa.nivel}: ${casa.nome}, sua próxima casa. ${maiuscula(longe)}.`, onclick: avisa(casa.nivel, `${casa.nome}. ${maiuscula(longe)}`) }, ambiente(casa.id, { previa: true }), h('b', casa.nome), h('span', `nível ${casa.nivel}`)), l.map((r, i) => {
+      const texto = r.vem ? `Nível ${r.nivel}, ainda vem` : `Nível ${r.nivel}, desde ${porExtenso(r.dia)}${r.medalha ? `. Medalha ${R.CONQUISTAS.find(q => q.id === r.medalha).nome}` : ''}`;
+      const b = h('button.risco' + (r.hoje ? '.hoje' : '') + (r.vem ? '.vem' : ''), { 'aria-label': texto, 'data-foco': 'r' + r.nivel, disabled: r.vem, onclick: !r.vem && avisa(r.nivel, r.hoje ? `seu nível desde ${porExtenso(r.dia)}` : `nível de ${porExtenso(r.dia)}`) }, placar(String(r.nivel)), !r.hoje && r.medalha && medalha(r.medalha)); b.style.top = onde[i] + '%'; return b;
+    })); for (const e of [eu, rindo]) e.dispatchEvent(new Event('alvo'));
+  }
+   
+  const diz = (n, t, fala) => { dito.classList.toggle('fala', !!fala); troca(dito, n !== '' && placar(String(n)), h('span.nota', t)); }, dizConta = () => conta && diz(...conta);
+  const pula = () => { batente.classList.add('ri'); if (!calmo()) (rindo.isConnected && rindo.classList.contains('medida') ? rindo : eu).animate?.([{ transform: 'none' }, { transform: 'translateY(-9%) scale(.98, 1.03)', offset: .35 }, { transform: 'scale(1.04, .95)', offset: .72 }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.3, .7, .4, 1)' }); clearTimeout(pula.t); pula.t = setTimeout(() => batente.classList.remove('ri'), 1900); };
+
+   
+  const semHoje = () => R.resumo({ ...J.s, eventos: J.s.eventos.filter(e => e.d !== hoje()), bonus: J.s.bonus.filter(b => b.d !== hoje()) }, hoje()).xp, xp = placarDeXP({ xp: () => resumo().xp, semHoje, rosto: () => batente.querySelector('.eu'), aoPousar: () => som('xp'), aoTocar() {} }), lido = h('p.sr'), barraXP = h('div.ev-xp', lido, h('div', { inert: true }, xp.el));
+  let fila = [], relPremio = 0;
+   
+  function entrega() { const rs = fila.filter(r => J.s.eventos.some(e => e.id === r.evento.id)); fila = []; const pr = rs.flatMap(r => r.recompensas), ns = rs.flatMap(r => r.subiu), mf = rs.find(r => r.metaFeita)?.metaFeita; if (pr.length || ns.length || mf) { xp.pousaTudo(); premios(pr, ns, mf); } }
+
+   
+  function marca(b, alvo, d, nome) {
+    if (preso) return; const antes = resumo().xp, r = conclui(alvo, d); if (!r.evento || r.motivo) { aviso('Essa não deu para registrar agora.', { tipo: 'ruim' }); return refaz(); } preso = true; const ev = r.evento, extra = resumo().xp - antes - ev.xp;
+    b?.setAttribute('aria-pressed', 'true'); if (b?.matches('.cuidado')) b.classList.add('feito', 'agora'); som('feito'); vibra(12); pula(); if (extra > 0) xp.premia(ev.id, extra, b, ev.id); if (ev.xp) xp.voa(ev.id, ev.xp, b, ev.id); else xp.placar();
+    aviso(r.ganhos.aviso ? semXP(r.ganhos.aviso) + '.' : d === hoje() ? `${nome}: feito.` : `${nome}: anotado ${quando(d)}.`, { acao: 'Desfazer', icone: 'check', faz: () => desfaz(ev.id) });
+    setTimeout(() => { preso = false; refaz(); }, calmo() ? 60 : b?.matches('.cuidado') ? 700 : 420); fila.push(r); clearTimeout(relPremio); relPremio = setTimeout(entrega, calmo() ? 120 : POUSO + 240);
+  }
+  const anel = (nome, feita, id, alvo, d) => marcar((feita ? 'Desmarcar: ' : 'Fiz: ') + nome, feita, e => { if (preso) return; if (feita) return desfaz(`${d}:${id}`); marca(e.currentTarget, alvo(), d, nome); }, { 'data-foco': 'p' + id });
+   
+  const fileira = (quadro, nome, nota, abre, fim, at) => h('li', h('div.linha', quadro, abre ? h('button.meio', { onclick: abre, ...at }, h('span.t3', nome), nota) : h('div.meio', h('span.t3', nome), nota), fim)), mini = (...t) => h('span.mini', ...t);
+  const porta = (m, nota) => h('li', h('button.linha', { 'data-foco': 'n' + m.id, onclick: clique(() => abreMeta(m)) }, quadroDe(m), h('span.meio', h('span.t3', nomeDaMeta(m)), nota), ic('seta')));
+
+   
+   
+  function somados(evs, titulo, rotulo) {
+    const n = {}; for (const e of evs) { const c = cuidadoDe(e); n[c] = (n[c] || 0) + 1; } const l = n.outra ? ORDEM : ORDEM.slice(0, 6);
+    return h('div.somados', h('p.mini', { 'aria-hidden': 'true' }, titulo), h('ul.soma6', { 'aria-label': rotulo }, l.map(id => { const q = n[id] || 0, c = CUIDADO[id], li = h('li' + (c ? '' : '.resto') + (q ? '' : '.zero'), { 'aria-label': `${c?.nome || 'Outras coisas'}: ${q}` }, c && h('span.coisa', coisa(c.coisa)), h('i'), h('span', c?.nome || 'Outras coisas'), h('b', num(q))); return c ? tom(li, c.coisa) : li; })));
   }
   function semana(por) {
-    const s = R.semanaDe(hoje()), ds = Array.from({ length: 7 }, (_, i) => R.somaDias(s.de, i)), n = ds.filter(d => por.has(d)).length, k = R.consistencia(J.s, hoje()), sel = dia || hoje(), falta = k.semana.alvo - n, resta = ds.filter(d => d >= hoje() && !por.has(d)).length;
-    const ritmo = R.emFerias(J.s, hoje()) ? 'Férias. O ritmo espera.' : falta <= 0 ? `Semana no ritmo. ${k.semanas > 1 ? `Já são ${k.semanas}.` : 'É a primeira.'}` : !n ? '' : falta > resta ? 'Cada dia desses contou.' : falta < 3 ? `Com mais ${falta}, a semana fecha no ritmo.` : '';
-    return [h('div.ev-bloco', h('div', grande(n, n1(n, 'dia em jogo', 'dias em jogo')), ritmo && h('p.t-nota', ritmo)), barras(ds, por, sel, escolhe)), !dia && esqueceu(por) && h('button.botao.texto.curto.ev-ontem', { onclick: clique(() => escolhe(ontem())) }, 'Esqueceu de marcar ontem?'), doDia(sel, por), !dia && outras()];
+    const s = R.semanaDe(hoje()), ds = Array.from({ length: 7 }, (_, i) => R.somaDias(s.de, i)), sel = dia || hoje(), deles = d => { const l = new Set((por.get(d) || []).map(cuidadoDe)); return ORDEM.filter(c => l.has(c)); }, n = ds.filter(d => por.has(d)).length, alto = n ? Math.max(3, ...ds.map(d => deles(d).length)) : 1;
+    conta = n ? [n, `${n1(n, 'dia em jogo', 'dias em jogo')} na semana`] : ['', 'Semana novinha. Cabe tudo.']; const o = ontem(), esqueceu = !dia && !por.has(o) && !R.emFerias(J.s, o) && R.missoesHoje(J.s, o).some(m => !m.feita);
+    const cartao = h('section.cartao.semana', h('div.dias.ev-semana', { style: `--m:${alto}`, role: 'group', 'aria-label': 'Dias da semana' }, ds.map(d => { const c = deles(d), q = por.get(d)?.length || 0; return h('button', { disabled: d > hoje(), 'aria-pressed': String(d === sel), 'data-foco': 'd' + d, 'aria-label': `${d === hoje() ? 'Hoje, ' : ''}${D7[R.diaSemana(d)]}, dia ${+d.slice(8)}: ${q ? c.map(x => CUIDADO[x]?.nome || 'outras coisas').join(', ') : d > hoje() ? 'ainda vem' : 'livre'}`, onclick: clique(() => escolhe(d)) }, c.toReversed().map((x, i) => { const b = marca1(x); b.style.setProperty('--i', i); return b; }), !c.length && d <= hoje() && h('i.livre.zero'), h('span', L7[R.diaSemana(d)])); })),
+      !dia && n > 0 && somados(ds.flatMap(d => por.get(d) || []), 'Somando a semana', 'Quantas vezes nesta semana'), esqueceu && h('button.ev-ontem', { 'data-foco': 'ontem', onclick: clique(() => escolhe(o)) }, h('span', 'Faltou anotar algo de ontem?'), ic('seta')));
+    return [cartao, dia ? doDia(dia, por) : baixa.matches ? [metas(), novidade(), recado(n, ds, por)] : [recado(n, ds, por), novidade(), metas()]];
   }
-  // ontem ainda pode ser marcado e ficou vazio: um caminho à vista, também na segunda, quando domingo já saiu da semana
-  const esqueceu = por => { const d = ontem(); return !por.has(d) && marcavel(d) && !R.emFerias(J.s, d) && R.missoesHoje(J.s, d).some(m => !m.feita); };
+   
+  function recado(n, ds, por) {
+    const k = R.consistencia(J.s, hoje()), falta = k.semana.alvo - n, resta = ds.filter(d => d >= hoje() && !por.has(d)).length, ferias = R.emFerias(J.s, hoje());
+    const t = ferias ? 'Férias. O ritmo espera.' : falta <= 0 ? k.semanas > 1 ? `${maiuscula(extenso(k.semanas))} semanas no ritmo.` : 'Primeira semana no ritmo.' : !n ? '' : falta > resta ? 'Cada dia desses contou.' : falta < 3 ? `Mais ${n1(falta, 'um dia', `${masc(falta)} dias`)} e a semana fecha no ritmo.` : '';
+    return t && h('div.cartao.ritmo', h('p.t3', t), !ferias && h('span.barra.verde', { 'aria-hidden': 'true', style: `--p:${Math.min(100, Math.round(n / k.semana.alvo * 100))}` }, h('span.trilho', h('i'))));
+  }
+  const passos = m => h('span.passos', { 'aria-hidden': 'true' }, Array.from({ length: m.semana.alvo }, (_, i) => h('i' + (i < m.semana.feitas ? '.ja' : ''))));
+  function daMeta(m, d) {
+    const k = m.meta, leve = d === hoje() && !m.feita && estaLeve(J.s, d) && temLeve(k), nao = d === hoje() && !m.feita && naoHoje(J.s, d).includes(k.id);
+    const nota = nao ? mini('Hoje não. Volta outro dia') : leve ? mini(`Semana leve: ${minuscula(leveDe(k))}`) : k.freq.tipo === 'unica' ? mini('Uma vez e pronto') : h('span.mini.com-passos', passos(m), m.semana.feitas ? `${extenso(m.semana.feitas)} de ${extenso(m.semana.alvo)}` : m.semana.alvo === 7 ? 'todo dia' : `${extenso(m.semana.alvo)} por semana`); nota.classList.add('nota');
+    const nome = nomeDaMeta(k); return fileira(quadroDe(k), nome, nota, clique(() => abreMeta(k)), anel(nome, m.feita, k.id, () => (d === hoje() ? alvoHoje : alvoMeta)(k), d), { 'data-foco': 'n' + k.id });
+  }
+  const estado = m => m.estado === 'pausada' ? m.costume ? 'Virou costume' : 'Em pausa' : m.estado === 'feita' ? 'Concluída' : null, titulo = (t, lado) => h('div.secao', h('h2.t2', t), lado);
+   
+  function metas() {
+    const ms = R.missoesHoje(J.s, hoje()).filter(m => m.meta.estado !== 'arquivada'), ids = new Set(ms.map(m => m.meta.id)), l = J.s.metas.filter(m => !ids.has(m.id) && m.estado !== 'arquivada'), guardadas = J.s.metas.filter(m => m.estado === 'arquivada').length;
+    return h('section.ev-metas', ms.length + l.length ? [titulo('Suas metas'), h('ul.lista', ms.map(m => daMeta(m, hoje())), l.map(m => porta(m, mini(estado(m) || maiuscula(freqTexto(m.freq))))))] : !vazia() && h('div.cartao.vazio', coisa(ALVO), h('p.t3', 'Nenhuma meta por enquanto.'), h('p.nota', 'Uma pequena já muda a semana.'), botao('Escolher uma meta', clique(criaMeta), '.menor')), guardadas > 0 && palavra(`${maiuscula(extenso(guardadas))} ${n1(guardadas, 'meta guardada', 'metas guardadas')}`, clique(abreGuardadas), { 'data-foco': 'guardadas' }));
+  }
   function mes(por) {
-    const m = mesVisto || hoje().slice(0, 7), sel = dia || (hoje().startsWith(m) ? hoje() : null), n = [...por.keys()].filter(d => d.startsWith(m)).length, primeiro = [...por.keys()].reduce((a, b) => a < b ? a : b, J.s.criado || hoje()).slice(0, 7), anda = q => { const [a, b] = m.split('-').map(Number), t = new Date(Date.UTC(a, b - 1 + q, 1)); mesVisto = t.toISOString().slice(0, 7); dia = null; mostra(); };
-    return [h('div.ev-bloco', h('div.linha.pontas', grande(n, `${n1(n, 'dia', 'dias')} em ${MES[+m.slice(5) - 1]}`), h('span.ev-setas', h('button.redondo', { 'aria-label': 'Mês anterior', disabled: m <= primeiro, onclick: clique(() => anda(-1)) }, ic('voltar')), h('button.redondo', { 'aria-label': 'Próximo mês', disabled: m >= hoje().slice(0, 7), onclick: clique(() => anda(1)) }, ic('seta')))), calendario(m, por, sel, escolhe)), sel && doDia(sel, por)];
+    const m = mesVisto || hoje().slice(0, 7), dele = [...por.keys()].filter(d => d.startsWith(m)), n = dele.length, nome = MES[+m.slice(5) - 1], primeiro = [...por.keys()].reduce((a, b) => a < b ? a : b, J.s.criado || hoje()).slice(0, 7), anda = q => { const [a, b] = m.split('-').map(Number); mesVisto = new Date(Date.UTC(a, b - 1 + q, 1)).toISOString().slice(0, 7); dia = null; mostra(); }, folga = (R.diaSemana(m + '-01') + 6) % 7;
+    conta = [n, `${n1(n, 'dia em jogo', 'dias em jogo')} em ${nome}`];
+    return [h('section.cartao.ev-do-mes', h('div.ev-qual-mes', h('div', h('h2.t3', maiuscula(nome)), n > 0 && h('span.mini.ev-conta', `${n} ${n1(n, 'dia', 'dias')} em jogo`)), h('button.redondo', { 'aria-label': 'Mês anterior', disabled: m <= primeiro, onclick: clique(() => anda(-1)) }, ic('voltar')), h('button.redondo', { 'aria-label': 'Próximo mês', disabled: m >= hoje().slice(0, 7), onclick: clique(() => anda(1)) }, ic('seta'))),
+      h('div.ev-mes', { role: 'group', 'aria-label': `Dias de ${nome}` }, [1, 2, 3, 4, 5, 6, 0].map(d => h('span', { 'aria-hidden': 'true' }, L7[d][0].toUpperCase())), Array.from({ length: diasDoMes(m) }, (_, i) => { const d = `${m}-${String(i + 1).padStart(2, '0')}`, q = por.get(d)?.length || 0; return h(`button.f${forca(q)}` + (d === hoje() ? '.hoje' : ''), { style: i ? '' : `grid-column:${folga + 1}`, disabled: d > hoje(), 'aria-pressed': String(d === dia), 'data-foco': 'd' + d, 'aria-label': `${porExtenso(d)}: ${q ? `${q} ${n1(q, 'atividade', 'atividades')}` : d > hoje() ? 'ainda vem' : 'livre'}`, onclick: clique(() => escolhe(d)) }, i + 1); })), !dia && n > 0 && somados(dele.flatMap(d => por.get(d)), 'Somando o mês', `Quantas vezes em ${nome}`)), dia && doDia(dia, por)];
   }
+   
   function ano(por) {
-    const a = Math.max(2027, +hoje().slice(0, 4)), n = [...por.keys()].filter(d => d.startsWith(a + '-')).length, ms = J.s.metas.filter(m => m.estado !== 'arquivada');
-    return [h('div.ev-bloco', grande(n, `${n1(n, 'dia', 'dias')} em jogo em ${a}`), dozeMeses(a, por, m => { aba = 'mes'; mesVisto = m; dia = null; mostra(); el.scrollTop = 0; })), ms.length > 0 && h('section.secao', h('h2.t-2', 'Suas metas'), h('ul.lista', ms.map(noAno)))];
+    const a = R.anoDoJogo(hoje()), { de, ate } = R.doAno(a), dele = [...por.keys()].filter(d => d >= de && d <= ate), n = dele.length, antes = dele.some(d => d < `${a}-01-01`), agora = hoje().slice(0, 7), ms = J.s.metas.filter(m => m.estado !== 'arquivada'); conta = [n, `${n1(n, 'dia em jogo', 'dias em jogo')} em ${a}`];
+    const folhinha = (nome, i) => { const m = i < 0 ? de.slice(0, 7) : `${a}-${String(i + 1).padStart(2, '0')}`, q = dele.filter(d => d.startsWith(m)).length, vem = m > agora, folga = (R.diaSemana(m + '-01') + 6) % 7; return h('button', { disabled: vem, 'aria-label': `${maiuscula(nome)}: ${vem ? 'ainda vem' : `${q} ${n1(q, 'dia em jogo', 'dias em jogo')}. Abrir`}`, 'data-foco': 'mes' + m, ...(m === agora && { 'aria-current': 'date' }), onclick: clique(() => { aba = 'mes'; mesVisto = m; dia = null; mostra(); }) }, h('span', i < 0 ? `${nome.slice(0, 3)} ${m.slice(0, 4)}` : nome.slice(0, 3)), h('div', Array.from({ length: diasDoMes(m) }, (_, k) => h('i' + `.f${forca(por.get(`${m}-${String(k + 1).padStart(2, '0')}`)?.length)}`, k ? {} : { style: `grid-column:${folga + 1}` })))); };
+    const nota = m => { const q = soma(m), e = estado(m); return m.total ? [mini(e ? `${e}. ` : '', `${num(q)} de ${num(m.total)} ${m.unidade || 'vezes'}`), h('span.barra.verde', { 'aria-hidden': 'true', style: `--p:${Math.min(100, Math.round(q / m.total * 1000) / 10)}` }, h('span.trilho', h('i')))] : mini(e || (q ? `${num(q)} ${n1(q, 'vez', 'vezes')}` : 'Começa quando você quiser')); };
+    return [h('section.cartao.ev-do-ano', n > 0 && h('p.mini.ev-conta', `${n} ${n1(n, 'dia', 'dias')} em jogo em ${a}`), h('div.ev-ano', { role: 'group', 'aria-label': `Os meses de ${a}` }, antes && folhinha(MES[11], -1), MES.map(folhinha)), n > 0 && somados(dele.flatMap(d => por.get(d)), 'Somando o ano', `Quantas vezes em ${a}`)), ms.length > 0 && h('section.ev-metas', titulo('Suas metas no ano'), h('ul.lista', ms.map(m => porta(m, nota(m)))))];
   }
-  // progresso no ano, em uma linha
-  function noAno(m) { const q = soma(m); return h('li.item', figura(figuraDe(m)), h('button.ev-nome', { onclick: clique(() => abreMeta(m)) }, h('span.t-3', m.nome), h('span.t-nota', m.estado === 'pausada' ? m.costume ? 'Virou costume' : 'Em pausa' : m.estado === 'feita' ? 'Concluída' : m.total ? `${num(q)} de ${num(m.total)} ${m.unidade}` : `${num(q)} ${n1(q, 'vez', 'vezes')}`), m.total > 0 && h('span.barra.ev-barra', { 'aria-hidden': 'true' }, h('i', { style: `width:${Math.min(100, q / m.total * 100)}%` })))); }
 
+   
   function doDia(d, por) {
-    const pode = marcavel(d), ms = pode ? R.missoesHoje(J.s, d) : [], soltas = (por.get(d) || []).filter(e => !ms.some(m => m.meta.id === e.m)), ferias = R.emFerias(J.s, d);
-    const daMeta = m => h('li.item', figura(figuraDe(m.meta)), h('button.ev-nome', { onclick: clique(() => abreMeta(m.meta)) }, h('span.t-3', m.meta.nome), h('span.t-nota', d === hoje() && !m.feita && naoHoje(J.s, d).includes(m.meta.id) ? 'Hoje não. Volta outro dia' : d === hoje() && !m.feita && estaLeve(J.s, d) && temLeve(m.meta) ? `Semana leve: ${leveDe(m.meta)}` : m.meta.freq.tipo === 'unica' ? 'Uma vez e pronto' : m.semana.feitas ? `${m.semana.feitas} de ${m.semana.alvo} na semana` : maiuscula(freqTexto(m.meta.freq)))), botaoMarcar(m.meta.nome, m.feita, m.meta.id, bt => marca(bt, (d === hoje() ? alvoHoje : alvoMeta)(m.meta), d), d));
-    const jaFoi = e => { const m = J.s.metas.find(x => x.id === e.m); return h('li.item', figura(figuraDe({ tag: e.tag, cat: e.c })), h('div.meio.t-3', M.missao?.(e.m)?.feito || e.nome || m?.nome || 'Atividade'), pode ? botaoMarcar(e.nome || 'Atividade', true, e.m, null, d) : null); };
-    return h('section.secao', h('h2.t-2', d === hoje() ? 'Hoje' : d === ontem() ? 'Ontem' : maiuscula(`${D7[R.diaSemana(d)]}, ${porExtenso(d)}`)), d === ontem() && ms.some(m => !m.feita) && h('p.t-nota', 'Fez e esqueceu? Dá para marcar até o fim de hoje.'),
-      ms.length || soltas.length ? h('ul.lista', ms.map(daMeta), soltas.map(jaFoi)) : h('p.t-nota.ev-folga', ferias ? 'Férias. Descanse.' : d === hoje() ? 'Hoje está livre.' : 'Dia livre.'));
+    const evs = por.get(d) || [], nome = e => nomeDoFeito(e) || nomeDaMeta(J.s.metas.find(m => m.id === e.m)) || 'Atividade', data = porExtenso(d), cabeca = (t, nota) => h('div.ev-cabeca', h('h2.t2', t), h('p.nota', nota)), xpDe = e => e.xp > 0 && h('span.xp', `+${e.xp} XP`), lista1 = (l, fim = xpDe) => l.length > 0 && h('ul.lista', l.map(e => { const id = cuidadoDe(e), m = J.s.metas.find(x => x.id === e.m), n = SEIS.has(e.m) ? CUIDADO[e.m].fez : nome(e); return fileira(id === 'outra' ? quadroDe(m || e) : quadroDoCuidado(id), n, id !== 'outra' && !SEIS.has(e.m) && mini(CUIDADO[id].nome), null, fim(e)); }));
+    if (!marcavel(d)) return h('section.ev-dia', cabeca(`${maiuscula(D7[R.diaSemana(d)])}, ${data}`, `${R.emFerias(J.s, d) && !evs.length ? 'Férias. Descanso também conta.' : evs.length ? 'Guardado do jeito que foi.' : 'Dia livre. Também faz parte.'} Dá para anotar até ontem.`), lista1(evs));
+    const ms = R.missoesHoje(J.s, d), seis = painel(J.s, d, ms), fora = foraDoPainel(ms), outros = evs.filter(e => cuidadoDe(e) === 'outra' && !fora.some(m => m.meta.id === e.m));
+    const toca = a => e => {
+      if (preso) return; const b = e.currentTarget, c = CUIDADO[a.id], quem = () => coisa(c.coisa);
+      if (a.feitos.length) { som('clique'); const f = folha({ titulo: c.nome, quem: quem(), corpo: h('ul.lista', a.feitos.map(x => { const t = SEIS.has(x.m) ? c.fez : nome(x); return h('li.linha', h('div.meio', h('span.t3', t), mini(`${maiuscula(quando(d))}${x.xp ? `. Valeu ${x.xp} XP` : ''}.`)), chip('Desfazer', () => { f.fecha(); desfaz(x.id); }, '.leve', { 'aria-label': `Desfazer: ${t}` })); })), acoes: a.pendentes.length > 0 ? botao(`Fiz também: ${minuscula(nomeDaMeta(a.pendentes[0].meta))}`, () => { f.fecha(); marca(b, alvoMeta(a.pendentes[0].meta), d, nomeDaMeta(a.pendentes[0].meta)); }) : botao('Certo', () => f.fecha()) }); return; }
+      if (a.pendentes.length > 1) { som('clique'); const f = folha({ titulo: 'Qual delas foi?', quem: quem(), corpo: h('ul.lista', [...a.pendentes.map(m => [quadroDe(m.meta), nomeDaMeta(m.meta), null, () => marca(b, alvoMeta(m.meta), d, nomeDaMeta(m.meta))]), [h('span.coisa', ic('mais')), ...c.outra, () => marca(b, avulsa(a), d, c.nome)]].map(([q, t, nota, faz]) => h('li', h('button.linha', { onclick: () => { f.fecha(); faz(); } }, q, h('span.meio', h('span.t3', t), nota && mini(nota)))))), acoes: palavra('Agora não', () => f.fecha()) }); return; }
+      const m = a.pendentes[0]?.meta; marca(b, m ? alvoMeta(m) : avulsa(a), d, m ? nomeDaMeta(m) : c.nome);
+    };
+    const cartoes = seis.map(a => {
+      const k = cartaoDeCuidado(a.id, { onclick: toca(a) }), feito = a.feitos.length > 0, n = a.pendentes.length, m = a.pendentes[0]?.meta, dele = m || (feito && J.s.metas.find(x => x.id === a.feitos.at(-1).m)), vale = m ? a.pendentes[0].xp : R.valorCtx(J.s, d, avulsa(a)).xp;
+      k.b.classList.toggle('feito', feito); k.b.classList.toggle('resta', feito && n > 0); k.b.setAttribute('aria-pressed', String(feito)); k.xp.textContent = feito ? '' : vale ? `+${vale} XP` : ''; k.dito.textContent = feito && n ? n === 1 ? 'Falta uma' : `Faltam ${n}` : 'Feito'; k.nota = () => n > 1 ? escreveVarias(k.meta, a.pendentes.map(p => nomeDaMeta(p.meta))) : dele ? escreveNome(k.meta, dele.nome, dele.ref) : k.meta.textContent = k.c.curta; k.nota();
+      k.b.setAttribute('aria-label', `${k.c.nome}${n > 1 ? `: ${extenso(n)} metas` : dele ? ': ' + nomeDaMeta(dele) : ''}. ${feito ? 'Feito. Tocar para ver ou desfazer' : 'Tocar para anotar'}`); return k;
+    }); requestAnimationFrame(() => { for (const k of cartoes) if (k.b.isConnected) k.nota(); });   
+    return h('section.ev-dia', cabeca(d === hoje() ? `Hoje, ${data}` : `Ontem, ${data}`, R.emFerias(J.s, d) && !evs.length ? 'Férias. Descanse.' : 'Faltou anotar? Toque no que você fez.'), h('div.grade', cartoes.map(k => k.b)), fora.length > 0 && h('ul.lista', fora.map(m => daMeta(m, d))), lista1(outros, e => anel(nome(e), true, e.m, null, d)));
   }
-  // o que não é de hoje, para achar, ajustar ou retomar
-  function outras() {
-    const ids = new Set(R.missoesHoje(J.s, hoje()).map(m => m.meta.id)), l = J.s.metas.filter(m => !ids.has(m.id) && m.estado !== 'arquivada'), guardadas = J.s.metas.filter(m => m.estado === 'arquivada').length;
-    return [l.length > 0 && h('section.secao', h('h2.t-2', 'Outros dias'), h('ul.lista', l.map(m => h('li', h('button.item', { onclick: clique(() => abreMeta(m)) }, figura(figuraDe(m)), h('span.meio', h('span.t-3', { style: 'display:block' }, m.nome), h('span.t-nota', { style: 'display:block' }, m.estado === 'pausada' ? m.costume ? 'Virou costume' : 'Em pausa' : m.estado === 'feita' ? 'Concluída' : maiuscula(freqTexto(m.freq)))), ic('seta')))))), guardadas > 0 && h('button.botao.texto.curto', { onclick: clique(abreGuardadas) }, `${guardadas} ${n1(guardadas, 'meta guardada', 'metas guardadas')}`)];
+
+   
+  const so = f => () => tarde(f);
+  function noticia(c = R.chefeDoMes(J.s, hoje())) { return c.venceu || vazia() ? '' : c.falta <= 3 ? 'fio' : !c.golpes || +hoje().slice(8) <= 3 ? 'novo' : ''; }
+  const novidade = () => noticia() && h('div.ev-estante.ev-novidade', chefe());
+  function chefe() {
+    const c = R.chefeDoMes(J.s, hoje()), n = noticia(c), falta = `${n1(c.falta, 'Falta', 'Faltam')} ${num(c.falta)} ${n1(c.falta, 'golpe', 'golpes')}`;
+    return h('button.cartao.ev-chefe', { 'data-foco': 'e-chefe', onclick: clique(so(() => import('./chefe.js').then(m => m.abreChefe()))) }, h('span.meio', mini('Chefe do mês'), h('span.t3', c.nome || FICHA[c.id]?.[0]), !c.venceu && h('span.barra.vida', { 'aria-hidden': 'true', style: `--p:${Math.round(c.falta / c.vida * 100)}` }, h('span.trilho', h('i'))), mini(c.venceu ? 'Já caiu' : n === 'novo' ? 'Acabou de chegar. Cada cuidado é um golpe.' : n ? `${falta}. Já balança.` : falta)), figuraChefe(c.id, '', !!c.venceu));
   }
-  function portas() {
-    const c = R.chefeDoMes(J.s, hoje()), g = Object.keys(J.s.conquistas).length, novas = J.s.visto.novas?.length || 0, vida = Math.max(0, c.vida - c.golpes), li = (nome, lado, faz) => h('li', h('button.item', { onclick: clique(faz) }, h('span.meio.t-3', nome), h('span.t-nota.ev-lado', lado), ic('seta')));
-    return h('ul.lista', li('Vida adulta', 'Boleto, louça', abreAvulsas), li('Achados', `${achados(J.s).length} de ${TOTAL_ACHADOS}`, () => tarde(() => import('./passo.js')).then(m => m.abreAchados())), li('Medalhas', novas ? `${novas} ${n1(novas, 'nova', 'novas')}` : `${g} de ${R.medalhasDe(J.s).length}`, () => tarde(() => import('./medalhas.js')).then(m => m.conquistas())), li('Chefe do mês', c.venceu ? 'Já caiu' : `${vida} ${n1(vida, 'golpe', 'golpes')}`, () => tarde(() => import('./chefe.js')).then(m => m.abreChefe())), li('Retrospectiva', '', () => tarde(() => import('./retro.js')).then(m => m.resumos())));
+   
+  function estante() {
+    const g = Object.keys(J.s.conquistas).length, novas = J.s.visto.novas?.length || 0, subiu = aba === 'semana' && !dia && noticia();
+    const p = (nome, obj, nota, faz, novo) => h('button.opcao', { 'data-foco': 'e-' + nome, onclick: clique(faz) }, coisa(obj), h('span', nome), h('small' + (novo ? '.novo' : ''), nota));
+    return h('section.ev-estante', titulo('Mais do seu ano'), !subiu && chefe(),
+      h('div.ev-portas', p('Medalhas', 'trofeu', novas ? `${maiuscula(extenso(novas))} ${n1(novas, 'nova', 'novas')}` : `${g} de ${R.medalhasDe(J.s).length}`, so(() => import('./medalhas.js').then(m => m.conquistas())), novas), p('Achados', 'pote', `${achados(J.s).length} de ${TOTAL_ACHADOS}`, so(() => import('./passo.js').then(m => m.abreAchados()))), p('Vida adulta', 'geladeira', 'Boleto, louça', so(() => import('./adulto.js').then(m => m.abreAvulsas()))), p('Retrospectiva', 'tv', 'Sua semana', so(() => import('./retro.js').then(m => m.resumos())))));
   }
-  mostra(); if (op.nova) setTimeout(() => el.isConnected && criaMeta(), 320); if (op.meta) { const m = J.s.metas.find(x => x.id === op.meta); if (m) setTimeout(() => el.isConnected && abreMeta(m), 320); }
-  return { refaz: mostra };
+
+   
+  const vazia = () => !J.s.metas.some(m => m.estado !== 'arquivada') && resumo().nivel < 3, nova = palavra([ic('mais'), h('span', 'Nova meta')], clique(criaMeta), { 'data-foco': 'nova' });
+  const topo = h('div.topo', h('h1.t1', 'Evolução'), nova), papel = h('div.papel'), pagina = h('div.ev-tela', topo, barraXP, batente, papel); el.append(pagina); const solta = gruda(barraXP, topo);
+  function mostra() { comFoco(desenha); }
+  function desenha() {
+    const y = el.scrollTop, yb = papel.scrollTop, por = porDia(), v = vazia(), virgem = v && !por.size, T = [['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano']], vista = { semana, mes, ano }[aba](por), r = resumo(); pagina.classList.toggle('ev-vazia', v); if (v) nova.remove(); else if (!nova.isConnected) topo.append(nova); altura();
+    xp.some(id => J.s.eventos.some(e => e.id === id)); xp.placar(); lido.textContent = `Nível ${r.nivel}. ${num(r.xp)} XP no ano.`;
+    if (v) { const n = por.size; conta = n ? [n, n1(n, 'dia em jogo. Já conta.', 'dias em jogo. Já contam.')] : ['', 'Hoje pode ser o primeiro dia.']; } clearTimeout(volta); dizConta();
+    troca(papel, v && h('div.cartao.ev-convida', h('h2.t2', 'O primeiro risco está feito.'), h('p.nota', 'Cada nível risca um pouco mais alto, e lá em cima tem casa nova. Uma meta ajuda a subir.'), botao('Escolher a primeira meta', clique(criaMeta))), !virgem && [h('div.regua', { role: 'tablist', 'aria-label': 'Período' }, T.map(([id, n]) => h('button', { role: 'tab', 'aria-selected': String(aba === id), onclick: clique(() => abre(id)) }, n))), h('div.vista', vista)], estante()); el.scrollTop = y; papel.scrollTop = yb;
+    if (dia && dia !== mostra.dia) { const s = papel.querySelector('.ev-dia'), q = s?.getBoundingClientRect(); if (q && q.bottom > innerHeight - 80) s.scrollIntoView({ block: 'nearest', behavior: calmo() ? 'auto' : 'smooth' }); } mostra.dia = dia;
+  }
+  xp.placar(true); mostra(); baixa.addEventListener('change', mostra); setTimeout(() => el.isConnected && batente.insertBefore(rindo, dito), 900);   
+  if (op.nova) setTimeout(() => el.isConnected && criaMeta(), 320); if (op.meta) { const m = J.s.metas.find(x => x.id === op.meta); if (m) setTimeout(() => el.isConnected && abreMeta(m), 320); }
+  return { refaz: mostra, fim() { clearTimeout(volta); clearTimeout(pula.t); clearTimeout(relPremio); solta(); baixa.removeEventListener('change', mostra); xp.fim(); if (fila.length) setTimeout(entrega, 300); preso = false; } };
 });
-function abreGuardadas() { const f = folha({ titulo: 'Metas guardadas', corpo: h('ul.lista', J.s.metas.filter(m => m.estado === 'arquivada').map(m => h('li', h('button.item', { onclick: clique(() => { f.fecha('mudo'); abreMeta(m); }) }, h('span.meio.t-3', m.nome), ic('seta'))))) }); }
-
-/* ---------- vida adulta: as missões avulsas ---------- */
-export function abreAvulsas() {
-  const G = [['adulto', 'Adulto'], ['gentileza', 'Gentileza'], ['relampago', 'Rapidinhas']]; let grupo = 'adulto', teto = 5, aberta = null;
-  const corpo = () => {
-    const c = contexto(), d = hoje(), n = J.s.eventos.filter(e => e.d === d && e.t === 'ctx').length, foi = id => J.s.eventos.some(e => e.id === `${d}:${id}`), l = textos.missoes.filter(m => m.tipo === grupo && (foi(m.id) || M.cabe(m.quando, c)));
-    return [h('div.abas.ev-abas', { role: 'group', 'aria-label': 'Tipo' }, G.map(([id, t]) => h('button', { 'aria-pressed': String(grupo === id), onclick: clique(() => { grupo = id; teto = 5; aberta = null; renova(); f.corpo.scrollTop = 0; }) }, t))), h('p.t-nota', { style: 'margin:16px 0 4px' }, n >= 3 ? 'As três de hoje já renderam XP. O resto conta para as medalhas.' : 'Fez alguma hoje? As três primeiras valem XP.'),
-      h('ul.lista', l.slice(0, teto).map(m => h('li.item', h('button.meio.ev-nome', { 'data-foco': 'v' + m.id, 'aria-expanded': String(aberta === m.id), onclick: clique(() => { aberta = aberta === m.id ? null : m.id; renova(); }) }, h('span.t-3', m.nome), aberta === m.id && h('span.t-nota', m.frase)), botaoMarcar(m.nome, foi(m.id), m.id, bt => marca(bt, alvoCtx(m), d), d)))), l.length > teto && h('button.botao.texto.largo', { onclick: clique(() => { teto += 12; renova(); }) }, 'Mostrar mais')];
-  };
-  const f = folha({ titulo: 'Vida adulta', corpo: null, aoFechar: () => { renova = () => {}; } }); renova = () => f.troca({ corpo: corpo() }); renova();
-}
-
-/* ---------- uma meta por dentro ---------- */
-export function abreMeta(m) {
-  if (typeof m === 'string') m = J.s.metas.find(x => x.id === m); if (!m) return;
-  const ev = J.s.eventos.filter(e => e.m === m.id), q = soma(m), poeM = o => { f.fecha(); muda({ metas: J.s.metas.map(x => x.id === m.id ? { ...x, ...o } : x) }); }, cheia = m.total && q >= m.total, s0 = R.somaDias(R.semanaDe(hoje()).de, -63), dez = Array.from({ length: 10 }, (_, i) => { const a = R.somaDias(s0, i * 7), b = R.somaDias(a, 6); return new Set(ev.filter(e => e.d >= a && e.d <= b).map(e => e.d)).size; }), topo = Math.max(3, ...dez);
-  const f = folha({ titulo: m.nome, corpo: h('div.ev-meta',
-    h('div', h('p.ev-grande', h('span.numerao', num(q)), h('span.t-3', m.total ? `de ${num(m.total)} ${m.unidade}` : n1(q, 'vez', 'vezes'))), m.total > 0 && h('span.barra', { role: 'progressbar', 'aria-label': 'Progresso no ano', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.min(100, Math.floor(q / m.total * 100)) }, h('i', { style: `width:${Math.min(100, q / m.total * 100)}%` })),
-      h('p.t-nota', `${maiuscula(freqTexto(m.freq))}${m.prazo && m.prazo !== '2027-12-31' ? `, até ${m.prazo.split('-').reverse().join('/')}` : ''}${momentoDe(m) ? `. ${momentoDe(m).nome}` : ''}. ${MODELOS.find(x => x.id === m.ref)?.xpNota || `Vale ${R.XP_DIF[m.dif]} XP.`}`), m.freq.tipo !== 'unica' && h('p.t-nota', `Num dia difícil: ${leveDe(m)[0].toLowerCase() + leveDe(m).slice(1)}.`)),
-    ev.length > 0 && h('div', h('div.ev-dez', { role: 'img', 'aria-label': `Vezes por semana, nas últimas dez: ${dez.join(', ')}` }, dez.map(n => h('i' + (n ? '.fez' : ''), { style: `height:${n ? Math.round(16 + 48 * n / topo) : 6}px` }))), h('p.t-mini', 'Últimas dez semanas'))),
-  acoes: [m.estado === 'ativa' ? h('div.ev-duas', h('button.botao', { onclick: clique(() => { f.fecha('mudo'); formMeta(m, x => { muda({ metas: J.s.metas.map(k => k.id === m.id ? x : k) }); aviso('Ajustada.', { tipo: 'bom' }); }, false); }) }, 'Ajustar'), h('button.botao', { onclick: clique(() => { poeM({ estado: 'pausada' }); aviso('Em pausa. Ela espera você.'); }) }, 'Pausar'))
-    : h('button.botao.principal.largo', { onclick: () => { poeM({ estado: 'ativa', ...(cheia && { total: q + m.total }) }); som('feito'); aviso(cheia ? `Mais uma volta: agora até ${num(q + m.total)}.` : 'De volta ao jogo.', { tipo: 'bom' }); } }, 'Retomar'),
-  m.estado !== 'arquivada' && h('button.botao.texto', { onclick: clique(async () => { f.fecha('mudo'); if (await pergunta('Guardar esta meta?', 'Ela sai da lista. O XP e o histórico ficam, e dá para retomar quando quiser.', 'Guardar', 'Voltar', '')) poeM({ estado: 'arquivada' }); }) }, 'Guardar meta')] });
-}
-
-/* ---------- criar: Nova meta, área, modelo. Três toques ---------- */
-const CURTO = { saber: 'Aprender', grana: 'Dinheiro', bem: 'Mente', viver: 'Viver', livre: 'Em casa' }, area = c => CURTO[c.id] || c.nome;
-export function criaMeta() {
-  let cat = null; const tem = new Set(J.s.metas.filter(m => m.estado === 'ativa').map(m => m.ref));
-  const entra = m => { f.fecha('mudo'); muda({ metas: [...J.s.metas, m] }); som('compra'); vibra(20); const n = J.s.metas.filter(x => x.estado === 'ativa').length; aviso(n > 5 ? `Já são ${n} metas. Se pesar, dá para pausar.` : `${m.nome} entrou.`, { acao: 'Ajustar', tipo: 'bom', ms: 7000, faz: () => formMeta(m, x => muda({ metas: J.s.metas.map(k => k.id === m.id ? x : k) }), false) }); };
-  const areas = CATEGORIAS.filter(c => c.id !== 'livre'), minha = () => h('button.botao.largo', { onclick: clique(() => { f.fecha('mudo'); formMeta(null, entra, true, cat); }) }, 'Escrever a minha');
-  const pinta = () => { const c = CATEGORIAS.find(x => x.id === cat); f.troca({ titulo: c ? area(c) : 'Nova meta', corpo: c ? h('ul.lista', MODELOS.filter(m => m.cat === cat).map(m => h('li', h('button.item', { disabled: tem.has(m.id), onclick: () => entra(metaDe(m)) }, h('span.meio', h('span.t-3', { style: 'display:block' }, m.nome), h('span.t-nota', { style: 'display:block' }, tem.has(m.id) ? 'Já está no jogo' : maiuscula(freqTexto(m.freq)))), !tem.has(m.id) && ic('mais')))))
-    : h('div.atalhos.ev-areas', areas.map(x => h('button.atalho', { onclick: clique(() => { cat = x.id; pinta(); f.el.focus({ preventScroll: true }); }) }, h('span.base', figura(x.id)), area(x)))), acoes: [minha(), c && h('button.botao.texto', { onclick: clique(() => { cat = null; pinta(); }) }, 'Outra área')] }); f.corpo.scrollTop = 0; };
-  const f = folha({ titulo: 'Nova meta', corpo: null }); pinta();
-}
-export function formMeta(m, ok, nova = !m, cat) {
-  const x = m ? structuredClone(m) : metaDe({ nome: '', cat: cat || 'livre', freq: { tipo: 'semana', vezes: 3 }, dif: 2 }); let fr = x.freq, mais;
-  const campo = (rot, at, tag = 'input', ...f) => { const i = h(tag, at, ...f); return { i, el: h('label.campo', h('span', rot), i) }; }, id = 'e' + E.idCurto(5), erro = h('p.t-nota.ev-erro', { id, hidden: true, role: 'alert' }, 'Dê um nome para ela.');
-  const nm = campo('O que você vai fazer?', { maxLength: 60, value: x.nome, placeholder: 'Tocar violão', autocomplete: 'off', 'aria-describedby': id, oninput: () => { if (nm.i.value.trim()) mais.classList.remove('espera'); erro.hidden = true; nm.i.removeAttribute('aria-invalid'); } }), tot = campo('Total no ano', { type: 'number', min: 1, max: 99999, inputMode: 'numeric', value: x.total ?? '', placeholder: 'Livre' }), un = campo('Contado em', { maxLength: 20, value: x.unidade, placeholder: 'treinos' }), pz = campo('Até quando', { type: 'date', value: x.prazo || '', min: '2026-12-01', max: '2028-12-31' }), lm = campo('Lembrete', { type: 'time', value: x.lembrete || '' }), mo = campo('Melhor momento', {}, 'select', [{ id: 'livre', nome: 'Qualquer hora' }, ...MOMENTOS].map(c => h('option', { value: c.id, selected: c.id === (momentoDe(x)?.id || 'livre') }, c.nome))), lv = campo('Num dia difícil, vale', { maxLength: 40, value: x.leve || '', placeholder: leveDe(x), autocomplete: 'off' }), ct = campo('Área', {}, 'select', CATEGORIAS.map(c => h('option', { value: c.id, selected: c.id === x.cat }, area(c))));
-  const quando = h('div.secao'), dif = h('div.opcoes', { role: 'group', 'aria-label': 'Esforço' }), seg = (t, on, fn, at) => h('button', { 'aria-pressed': String(on), onclick: clique(fn), ...at }, t), op = (...a) => { const b = seg(...a); b.className = 'opcao'; return b; };
-  const pv = h('button.interruptor', { role: 'switch', 'aria-checked': String(x.privada), 'aria-label': 'Só eu vejo', onclick: clique(() => { x.privada = !x.privada; pv.setAttribute('aria-checked', String(x.privada)); }) });
-  const pQuando = () => { const foco = document.activeElement?.dataset?.q; troca(quando, h('div.abas.ev-abas', { role: 'group', 'aria-label': 'Quando' }, [['semana', 'Semana'], ['dias', 'Dias'], ['unica', 'Uma vez']].map(([t, n]) => seg(n, fr.tipo === t, () => { if (fr.tipo !== t) fr = t === 'semana' ? { tipo: t, vezes: 3 } : t === 'dias' ? { tipo: t, dias: [1, 3, 5] } : { tipo: t }; pQuando(); }, { 'data-q': t }))),
-    fr.tipo === 'semana' && h('div.ev-passo', h('button.redondo.cheio', { 'aria-label': 'Menos vezes', 'data-q': 'menos', disabled: fr.vezes <= 1, onclick: clique(() => { fr.vezes--; pQuando(); }) }, ic('menos')), h('output.t-3', fr.vezes === 7 ? 'Todo dia' : `${fr.vezes} ${n1(fr.vezes, 'vez', 'vezes')}`), h('button.redondo.cheio', { 'aria-label': 'Mais vezes', 'data-q': 'mais', disabled: fr.vezes >= 7, onclick: clique(() => { fr.vezes++; pQuando(); }) }, ic('mais'))),
-    fr.tipo === 'dias' && h('div.ev-dias', [1, 2, 3, 4, 5, 6, 0].map(i => op(L7[i][0].toUpperCase(), fr.dias.includes(i), () => { fr.dias = fr.dias.includes(i) ? fr.dias.filter(k => k !== i) : [...fr.dias, i].sort(); if (!fr.dias.length) fr.dias = [i]; pQuando(); }, { 'aria-label': D7[i], 'data-q': 'd' + i })))); if (foco) quando.querySelector(`[data-q="${foco}"]`)?.focus({ preventScroll: true }); };
-  const pDif = () => { const foco = document.activeElement?.dataset?.q; troca(dif, ['Moleza', 'Tranquila', 'Puxada', 'Difícil'].map((n, i) => op(n, x.dif === i + 1, () => { x.dif = i + 1; pDif(); }, { 'data-q': 'f' + i }))); if (foco) dif.querySelector(`[data-q="${foco}"]`)?.focus({ preventScroll: true }); }; pQuando(); pDif();
-  const salva = () => { const n = E.texto(nm.i.value, 60); if (!n) { som('nao'); erro.hidden = false; nm.i.setAttribute('aria-invalid', 'true'); nm.i.focus(); return; } const t = Math.min(99999, Math.round(+tot.i.value)); f.fecha('mudo'); ok({ ...x, nome: n, cat: ct.i.value, freq: fr, total: t > 0 ? t : null, unidade: E.texto(un.i.value, 20), prazo: pz.i.value || null, lembrete: lm.i.value || null, momento: mo.i.value, leve: E.texto(lv.i.value, 40) || undefined }); };
-  nm.i.addEventListener('keydown', e => e.key === 'Enter' && salva());
-  const f = folha({ titulo: nova ? 'Do seu jeito' : 'Ajustar meta', corpo: h('div.ev-form', h('div.secao', nm.el, erro), h('div.secao', h('p.t-3', 'Quando?'), quando), mo.el, mais = h('details' + (nova ? '.espera' : ''), h('summary', 'Mais ajustes', ic('baixo')), h('div', h('div.secao', h('p.t-3', 'Dá quanto trabalho?'), dif), lv.el, ct.el, h('div.dupla', tot.el, un.el), h('div.dupla', pz.el, lm.el), h('div.linha.pontas', h('div', h('p.t-3', 'Só eu vejo'), h('p.t-nota', 'Fica fora dos cartões e do perfil.')), pv)))), acoes: h('button.botao.principal.largo', { onclick: salva }, nova ? 'Começar' : 'Salvar') });
-}
+const diasDoMes = m => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate();

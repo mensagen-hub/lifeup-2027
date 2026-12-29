@@ -1,11 +1,11 @@
-// Clima pelo Open-Meteo, sem chave. Coordenadas vão arredondadas a 2 casas (cerca de 1 km) e nada mais sai do aparelho.
+
 const PREVISAO = 'https://api.open-meteo.com/v1/forecast', AR = 'https://air-quality-api.open-meteo.com/v1/air-quality', LUGARES = 'https://geocoding-api.open-meteo.com/v1/search';
 const CHAVE = 'lifeup2027:clima', MIN = 6e4, FRESCO = 45 * MIN, VELHO = 360 * MIN, PAUSA_FALHA = 5 * MIN, LIMITE = 6000;
 const num = v => typeof v === 'number' && Number.isFinite(v) ? v : null;
 const red = v => Math.round(v * 100) / 100;
 const cofre = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
 
-// Códigos WMO usados pelo Open-Meteo
+
 export function tipoWMO(c) {
   if (c === 0 || c === 1) return 'sol';
   if (c === 45 || c === 48) return 'neblina';
@@ -15,7 +15,7 @@ export function tipoWMO(c) {
   return 'nuvens';
 }
 
-// Índice UV aproximado de céu limpo, só para decidir se é prudente mandar alguém para a rua
+
 export function uvEstimado(agora, lat = -15) {
   const dia = (Date.UTC(agora.getFullYear(), agora.getMonth(), agora.getDate()) - Date.UTC(agora.getFullYear(), 0, 1)) / 864e5;
   const decl = -23.4 * Math.cos((dia + 10) / 365 * 2 * Math.PI), h = agora.getHours() + agora.getMinutes() / 60;
@@ -23,7 +23,7 @@ export function uvEstimado(agora, lat = -15) {
   return Math.abs(h - 12.3) > 6.3 ? 0 : Math.round(125 * altura ** 2.4) / 10;
 }
 
-// Sem rede: temperatura típica do mês e da hora. fonte 'estimado' impede qualquer frase que afirme sol, chuva, frio ou calor.
+
 export function estimado(agora = new Date(), { lat } = {}) {
   lat = num(lat) ?? -15;
   const h = agora.getHours() + agora.getMinutes() / 60, sul = lat < 0 ? 1 : -1, longe = Math.abs(lat);
@@ -46,16 +46,16 @@ async function pega(url, params, busca) {
 }
 
 const ler = guarda => { try { return JSON.parse(guarda?.getItem(CHAVE)) || null; } catch { return null; } };
-const gravar = (guarda, v) => { try { guarda?.setItem(CHAVE, JSON.stringify(v)); } catch { /* sem espaço ou bloqueado: segue sem cache */ } };
+const gravar = (guarda, v) => { try { guarda?.setItem(CHAVE, JSON.stringify(v)); } catch {   } };
 
-// Nunca rejeita. Sem lat/lon devolve o estimado. forca ignora o cache fresco.
+
 export async function buscaClima({ lat, lon, agora = new Date(), fetch: busca = globalThis.fetch?.bind(globalThis), guarda = cofre(), forca = false } = {}) {
   if (num(lat) === null || num(lon) === null) return estimado(agora);
   lat = red(lat); lon = red(lon);
   const t = agora.getTime(), local = lat + ',' + lon, salvo = ler(guarda), meu = salvo?.local === local ? salvo : null, idade = meu?.clima ? t - meu.t : Infinity;
   const doCache = () => {
     if (!(idade >= 0 && idade <= VELHO)) return estimado(agora, { lat });
-    const est = idade > FRESCO ? estimado(agora, { lat }) : null; // o sol andou desde a leitura
+    const est = idade > FRESCO ? estimado(agora, { lat }) : null; 
     return { ...meu.clima, ...(est && { uv: Math.max(meu.clima.uv ?? 0, est.uv), noite: est.noite }), fonte: 'cache' };
   };
   if (!forca && idade >= 0 && idade < FRESCO) return doCache();
@@ -71,7 +71,7 @@ export async function buscaClima({ lat, lon, agora = new Date(), fetch: busca = 
   return { ...clima, fonte: 'real' };
 }
 
-// Cidade digitada -> até 5 opções. Lista vazia quando não acha, null quando o serviço não responde.
+
 export async function buscaCidade(nome, { fetch: busca = globalThis.fetch?.bind(globalThis) } = {}) {
   const name = String(nome ?? '').trim().slice(0, 80); if (name.length < 2 || !busca) return [];
   try {

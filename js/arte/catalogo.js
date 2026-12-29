@@ -1,6 +1,6 @@
-// Catálogo dos pacotes e itens da segunda fase. Só dados, sem desenho: quem abre a loja carrega isto e mais nada.
-// Ficha de arte de cada item em docs/PACOTES.md. Preço e disponibilidade vêm do servidor. Id nunca muda.
-// PACOTES: `pet` e `cena` são ids de itens. NOVOS: `pacote` null = grátis no jogo. Texto sobre `destaque`: `tinta` ou `painel`, o que contrastar mais.
+
+
+
 
 export const PACOTES = [
   {
@@ -415,7 +415,7 @@ export const NOVOS = [
   ].map(([id, nome, slot, rar, via]) => ({ id, nome, slot, rar, pacote: null, colecao: 'bichos', via })),
 ];
 
-// Itens da primeira fase. Quem já joga tem vários deles: id, vaga e jeito de ganhar não mudam.
+
 const ANTIGOS = [
   ['bone90','Boné de aba reta','cabeca','comum','rua',{tipo:'nivel',n:2}],
   ['bonetras','Boné pra trás','cabeca','comum','rua',{tipo:'loja'}],
@@ -493,10 +493,10 @@ const ANTIGOS = [
   ['tpendencias','Fantasminha de post-it','pet','raro','chefe',{tipo:'chefe',id:'pendencias'}],
   ['tedredom','Manto do edredom','costas','epico','chefe',{tipo:'chefe',id:'edredom'}],
   ['tcinco','Ampulheta de bolso','mao','raro','chefe',{tipo:'chefe',id:'cincominutos'}],
-  ['tsoneca','Fone antidespertador','cabeca','raro','chefe',{tipo:'chefe',id:'soneca'}],
+  ['tsoneca','Fone anti-alarme','cabeca','raro','chefe',{tipo:'chefe',id:'soneca'}],
   ['tpreguica','Dragãozinho','pet','epico','chefe',{tipo:'chefe',id:'preguica'}],
   ['tlouca','Luva de lavar louça','mao','raro','chefe',{tipo:'chefe',id:'louca'}],
-  ['tprocrast','Relógio que obedece','cabeca','epico','chefe',{tipo:'chefe',id:'procrastinacao'}],
+  ['tprocrast','Chapéu da hora certa','cabeca','epico','chefe',{tipo:'chefe',id:'procrastinacao'}],
   ['tscroll','Polegar de ouro','mao','epico','chefe',{tipo:'chefe',id:'scroll'}],
   ['tdelivery','Chapéu de chef','cabeca','epico','chefe',{tipo:'chefe',id:'delivery'}],
   ['fdanca','Dancinha','festa','incomum','rua',{tipo:'loja'},'danca'],
@@ -511,7 +511,7 @@ const ANTIGOS = [
 
 export const ITENS = [...ANTIGOS, ...NOVOS], ITEM = Object.fromEntries(ITENS.map(i => [i.id, i]));
 export const SLOTS = [['cabelo', 'Cabelo'], ['cabeca', 'Cabeça'], ['olhos', 'Óculos'], ['rosto', 'Rosto'], ['pescoco', 'Pescoço'], ['torso', 'Tronco'], ['pernas', 'Pernas'], ['pes', 'Pés'], ['pulso', 'Pulso'], ['mao', 'Na mão'], ['costas', 'Costas'], ['efeito', 'Efeito'], ['pet', 'Pet'], ['pose', 'Pose'], ['entrada', 'Entrada'], ['festa', 'Comemoração'], ['moldura', 'Moldura'], ['cenario', 'Cenário']];
-export const COLECOES = { rua: 'Street 90s', academia: 'Academia Retrô', cyber: 'Cyber Future', skate: 'Skate Club', tokyo: 'Noite de Letreiro', espaco: 'Lançamento Caseiro', rock: 'Rockstar', samurai: 'Samurai Futurista', verao: 'Summer Vibes', ouro: 'Folheado', brasil: 'Coisa Nossa', chefe: 'Troféus de chefe', bichos: 'Bicharada' };
+export const COLECOES = { rua: 'Rua dos anos 90', academia: 'Academia Retrô', cyber: 'Futuro', skate: 'Turma do skate', tokyo: 'Noite de Letreiro', espaco: 'Lançamento Caseiro', rock: 'Rockstar', samurai: 'Samurai Futurista', verao: 'Verão', ouro: 'Folheado', brasil: 'Coisa Nossa', chefe: 'Troféus de chefe', bichos: 'Bicharada' };
 export const RARIDADES = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário' };
 
 export const PACOTE = Object.fromEntries(PACOTES.map(p => [p.id, p]));

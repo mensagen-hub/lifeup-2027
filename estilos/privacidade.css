@@ -1,0 +1,7 @@
+/* Privacidade: o mesmo texto na página solta (privacidade.html) e dentro de Ajustes. Prefixo pv-. Só as fichas de estilo.css. */
+.pv { display: grid; gap: 14px; } .pv > p:first-child { margin-bottom: 4px; font-size: 1.0625rem; line-height: 1.5625rem; text-wrap: pretty; } .pv section { padding: 18px 18px 20px; }
+.pv ul { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; } .pv li { position: relative; padding-left: 18px; font-size: 1rem; line-height: 1.5rem; text-wrap: pretty; } .pv li::before { content: ''; position: absolute; left: 1px; top: .55rem; width: 6px; height: 6px; border-radius: 50%; background: var(--verde); } .pv b { font-weight: 600; } .pv section > p { margin-top: 14px; color: var(--apoio); }
+.pv a { white-space: nowrap; color: var(--verde-texto); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; } .pv > .nota { margin: 2px 4px 0; }
+/* a página solta */
+.pv-pagina { background: linear-gradient(var(--ceu), var(--ceu-2) 220px, var(--fundo) 520px) no-repeat var(--fundo); } .pv-pagina main { display: grid; gap: 14px; max-width: 600px; margin: 0 auto; padding: calc(20px + var(--cima)) var(--margem) calc(32px + var(--baixo)); }
+.pv-casa { display: inline-flex; align-items: center; gap: 12px; justify-self: start; min-height: 44px; font: 600 1.0625rem/1.5rem var(--letra); color: var(--tinta); text-decoration: none; } .pv-casa img { border-radius: 11px; } .pv-pagina .botao { margin-top: 6px; }

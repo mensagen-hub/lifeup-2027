@@ -1,8 +1,9 @@
-// Guarda o save no aparelho, com cópia de segurança, e cuida do que vai e vem por link. Nada aqui usa servidor.
-import { PADRAO, visualSeguro } from './visual.js';
-import { diaDe, diaValido, somaDias, difDias, CATEGORIAS, CHEFES_MES, CONQUISTAS } from './regras.js';
 
-export const CHAVE = 'lifeup2027', COPIA = 'lifeup2027-b', RUIM = 'lifeup2027-ruim';
+import { PADRAO, visualSeguro } from './visual.js';
+import { diaDe, diaValido, somaDias, difDias, CATEGORIAS, CHEFES_MES, CONQUISTAS, VIDA_MAX } from './regras.js';
+import { caderno } from './abas.js';
+
+export const CHAVE = 'lifeup2027', COPIA = 'lifeup2027-b', RUIM = 'lifeup2027-ruim', SELO = 'lifeup2027:selo';
 const HUMORES = ['tranquilo', 'divertido', 'debochado', 'semfiltro'], TEMPOS = ['curto', 'normal', 'livre'];
 const MAX = { save: 5e6, eventos: 20000, metas: 200, amigos: 50, desafios: 12, galera: 50, convite: 2400, visual: 700 };
 
@@ -17,9 +18,9 @@ export function novo(dia = diaDe(new Date())) {
   };
 }
 
-/* ---- Saneamento: nada entra no jogo sem passar por aqui ---- */
+ 
 const ehObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
-// sem controle e sem caracteres que invertem o texto
+
 export const texto = (s, max, padrao = '') => typeof s === 'string' ? s.replace(/[\p{Cc}\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu, '').trim().slice(0, max) : padrao;
 const id = (s, max = 60) => typeof s === 'string' && s.length <= max && /^[\w:.-]+$/.test(s) && !PROIBIDAS.has(s) ? s : null;
 const PROIBIDAS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -29,9 +30,11 @@ const dia = (s, padrao = null) => diaValido(s) ? s : padrao;
 const dentre = (x, lista, padrao) => lista.includes(x) ? x : padrao;
 const lista = (l, max, f) => Array.isArray(l) ? l.slice(0, max).map(f).filter(x => x !== null) : [];
 const unicos = (l, k = x => x) => { const v = new Set(); return l.filter(x => !v.has(k(x)) && v.add(k(x))); };
+
+const cabem = l => { let sobra = l.length - MAX.metas; return sobra > 0 ? l.filter(m => m.estado === 'ativa' || m.estado === 'pausada' || sobra-- <= 0).slice(0, MAX.metas) : l; };
 const mapa = (o, max, f) => { const r = {}; if (ehObj(o)) for (const [k, v] of Object.entries(o).slice(0, max)) { const x = id(k) && f(v, k); if (x != null) r[k] = x; } return r; };
 
-// só guarda campo conhecido e dentro do limite; o que faltar o desenho completa
+
 const visualLimpo = v => { const r = {}, ok = visualSeguro(ehObj(v) ? v : {}); if (ehObj(v)) for (const k of Object.keys(PADRAO)) if (k in v && (k === 'acess' || v[k] === ok[k])) r[k] = ok[k]; return r; };
 const equipLimpo = e => mapa(e, 16, v => id(v, 40));
 
@@ -62,22 +65,22 @@ function configLimpa(c, p) {
     restricoes: lista(c.restricoes, 20, r => texto(r, 40) || null), tempo: dentre(c.tempo, TEMPOS, p.tempo),
   };
 }
-const IDS_MOMENTO = ['livre', 'acordar', 'cafe', 'almoco', 'tarde', 'casa', 'jantar', 'dormir'];   // os de ciclo.js
+const IDS_MOMENTO = ['livre', 'acordar', 'cafe', 'almoco', 'tarde', 'casa', 'jantar', 'dormir'];   
 const IDS_CONQUISTA = new Set(CONQUISTAS.map(q => q.id));
 
-// Devolve um save íntegro ou null se aquilo não for um save
+
 export function saneia(s) {
   if (!ehObj(s) || s.v !== 1 || !Array.isArray(s.eventos) || !Array.isArray(s.metas)) return null;
   const eventos = unicos(lista(s.eventos, MAX.eventos, eventoLimpo), e => e.id);
   const criado = dia(s.criado, eventos.reduce((a, e) => e.d < a ? e.d : a, eventos[0]?.d ?? diaDe(new Date()))), base = novo(criado);
   return {
     ...base, id: id(s.id, 24) ?? base.id, nome: texto(s.nome, 24), visual: visualLimpo(s.visual), equip: equipLimpo(s.equip), inv: unicos(lista(s.inv, 400, i => id(i, 40))),
-    metas: unicos(lista(s.metas, MAX.metas, m => metaLimpa(m, criado)), m => m.id), eventos, gasto: int(s.gasto, 0, 1e6),
+    metas: cabem(unicos(lista(s.metas, 2000, m => metaLimpa(m, criado)), m => m.id)), eventos, gasto: int(s.gasto, 0, 1e6),
     bonus: unicos(lista(s.bonus, 5000, b => id(b?.id, 80) && dia(b.d) ? { id: b.id, d: b.d, mo: int(b.mo, 0, 1000), xp: int(b.xp, 0, 1000), motivo: texto(b.motivo, 110), ...(id(b.e, 80) && { e: b.e }) } : null), b => b.id),
     conquistas: mapa(s.conquistas, 200, (v, k) => IDS_CONQUISTA.has(k) ? dia(v) : null),
     chefes: mapa(s.chefes, 60, (x, k) => {
       if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(k) || !ehObj(x)) return null;
-      const vida = int(x.vida, 6, 60, 20); return { id: CHEFES_MES[+k.slice(5) - 1].id, vida, golpes: int(x.golpes, 0, vida), venceu: dia(x.venceu), ...(x.rev && { rev: int(x.rev, 1, 60) }) };
+      const vida = int(x.vida, 6, VIDA_MAX, 20); return { id: CHEFES_MES[+k.slice(5) - 1].id, vida, golpes: int(x.golpes, 0, vida), venceu: dia(x.venceu), ...(x.rev && { rev: int(x.rev, 1, 60) }) };
     }),
     config: configLimpa(s.config, base.config), amigos: unicos(lista(s.amigos, MAX.amigos, perfilLimpo), a => a.id), desafios: unicos(lista(s.desafios, MAX.desafios, desafioLimpo), d => d.id),
     cenario: id(s.cenario, 40), titulo: texto(s.titulo, 40) || null, visto: mapa(s.visto, 500, v => typeof v === 'string' ? texto(v, 90) : typeof v === 'boolean' ? v : typeof v === 'number' && Number.isFinite(v) ? v : Array.isArray(v) ? lista(v, 40, t => texto(t, 120) || null) : ehObj(v) ? mapa(v, 500, t => typeof t === 'string' ? texto(t, 60) : Array.isArray(t) ? lista(t, 40, u => id(u, 60)) : null) : null),
@@ -86,52 +89,94 @@ export function saneia(s) {
   };
 }
 
-/* ---- Aparelho ---- */
+ 
 const memoria = new Map();
 let modo = 'local', recuperado = null, ultimo = null;
 function guarda() { try { return globalThis.localStorage ?? null; } catch { return null; } }
 function le(k) { if (memoria.has(k)) return memoria.get(k); try { return guarda()?.getItem(k) ?? null; } catch { return null; } }
 function escreve(k, v) { const g = guarda(); if (!g) throw new Error('bloqueado'); g.setItem(k, v); memoria.delete(k); }
 const abre = t => { try { return saneia(JSON.parse(t)); } catch { return null; } };
+const cru = k => { try { return guarda()?.getItem(k) ?? null; } catch { return null; } }, aba = caderno('a' + idCurto(6), abre);   
 
-// { modo:'local'|'memoria', recuperado: null|'copia'|'perdido' }: para a tela avisar a pessoa
+
 export const situacao = () => ({ modo, recuperado });
 
-export function carregar() {
-  recuperado = null;
+export function carregar() { const s = leSave(); if (s && !memoria.has(CHAVE)) { const t = cru(CHAVE); if (t && !recuperado) aba.leu(t, s, cru(SELO)); } return s; }
+function leSave() {
+  descarrega(); recuperado = null;
   const t = le(CHAVE), s = t && abre(t); if (s) return s;
   const c = abre(le(COPIA));
-  if (t) { recuperado = c ? 'copia' : 'perdido'; try { escreve(RUIM, t); } catch {} }   // o arquivo ruim fica guardado para resgate manual
+  if (t) { recuperado = c ? 'copia' : 'perdido'; try { escreve(RUIM, t); } catch {} }   
   return c;
 }
+ 
 export function salvar(save) {
-  const t = JSON.stringify(save); let motivo;
+  espera = null; const la = cru(CHAVE), j = deFora(la, save) ? aba.recebe(la, save, cru(SELO)) : null; if (j && !j.igual) return { ...poeSave(j.save), save: j.save };
+  return poeSave(save);
+}
+const deFora = (la, save) => !!la && aba.visto !== null && !aba.conhece(la) && aba.meu?.id === save.id;   
+
+
+
+let espera = null, mudouFora = null, ligou = false;   
+ 
+export function guardar(save, aoFalhar) {
+  if (deFora(cru(CHAVE), save)) { const r = salvar(save); if (!r.ok) aoFalhar?.(r.motivo); return r; }
+  if (!ligou) { ligou = true; globalThis.addEventListener?.('pagehide', descarrega); globalThis.document?.addEventListener('visibilitychange', () => document.hidden && descarrega()); }
+  if (!espera) { setTimeout(descarrega, 250); globalThis.requestAnimationFrame?.(() => setTimeout(descarrega)); }   
+  espera = { save, aoFalhar }; return { ok: true };
+}
+ 
+export function descarrega() {
+  if (!espera) return; const { save, aoFalhar } = espera, r = salvar(save); if (!r.ok) aoFalhar?.(r.motivo); if (r.save) mudouFora?.(r.save);
+}
+function poeSave(save) {
+  const t = JSON.stringify(save); let motivo; const novo = t !== cru(CHAVE), selo = novo && aba.selo(t);
   try {
     const antes = le(CHAVE);
     if (antes && antes !== t && (antes === ultimo || abre(antes))) try { escreve(COPIA, antes); } catch {}
+    if (novo) try { escreve(SELO, selo); } catch {}   
     try { escreve(CHAVE, t); } catch (e) {
       const g = guarda(); if (!g) throw e;
-      g.removeItem(RUIM); g.removeItem(COPIA); escreve(CHAVE, t);   // sem espaço: o save atual vale mais que a cópia
+      g.removeItem(RUIM); g.removeItem(COPIA); escreve(CHAVE, t);   
     }
-    modo = 'local'; ultimo = t; return { ok: true };
+    modo = 'local'; ultimo = t; if (novo) aba.gravou(t, save); else if (aba.visto === null) aba.leu(t, save, cru(SELO)); return { ok: true };
   } catch (e) { motivo = /quota/i.test(e?.name + e?.message) ? 'cheio' : 'bloqueado'; }
-  memoria.set(CHAVE, t); modo = 'memoria';
+  memoria.set(CHAVE, t); modo = 'memoria'; aba.gravou(t, save, false);
   return { ok: false, motivo };
 }
-export function apagar() { for (const k of [CHAVE, COPIA, RUIM, CHAVE + ':clima']) { memoria.delete(k); try { guarda()?.removeItem(k); } catch {} } }
 
-// Outra aba salvou: f recebe o save dela (ou null, se apagou). Devolve a função que para de ouvir.
+
+const FICA = ['conta', 'entrar', 'nuvem', 'nuvem-p', 'dono', 'aparelho', 'loja', 'antes', 'tema', 'simples'].map(k => CHAVE + ':' + k), SESSAO = ['convite', 'abriu', 'plano-metas'];
+export function apagar({ conta = false } = {}) {
+  espera = null;   
+  const chaves = g => { const l = []; for (let i = 0; i < (g?.length || 0); i++) l.push(g.key(i)); return l; }, minha = k => k?.startsWith(CHAVE) && !(conta && FICA.includes(k)); memoria.clear();
+  try { const g = guarda(); for (const k of new Set([CHAVE, COPIA, RUIM, ...chaves(g)])) if (minha(k)) g?.removeItem(k); } catch {}
+  try { const g = globalThis.sessionStorage; for (const k of new Set([...SESSAO, ...chaves(g)])) if (SESSAO.includes(k) || minha(k)) g?.removeItem(k); } catch {}
+  ultimo = null; aba.esquece(); return fotosFora().catch(() => {});
+}
+
+async function fotosFora() { for (const n of await globalThis.caches?.keys?.() ?? []) if (n.startsWith('vivo-')) { const c = await caches.open(n); for (const r of await c.keys()) { const p = new URL(r.url).pathname; if (p.startsWith('/vivo/') && p !== '/vivo/indice') await c.delete(r); } } }
+
+
+
+const TETO = 12; let regravou = [];
 export function aoMudarFora(f) {
-  const ouve = e => {
+  mudouFora = f; const ouve = e => {
+    if (e.key === SELO) return aba.anota(e.newValue);
     if (e.key !== CHAVE && e.key !== null) return;
-    if (!e.newValue) return f(null);
-    const s = abre(e.newValue); if (s) f(s);
+    if (!e.newValue) { espera = null; return f(null); }
+    descarrega();   
+    
+    let r = aba.recebe(e.newValue, undefined, cru(SELO)); const la = cru(CHAVE); if (la && la !== e.newValue && !aba.conhece(la)) { const m = aba.recebe(la, undefined, cru(SELO)); if (m) r = { ...m, igual: m.igual && (!r || r.igual) }; } if (!r) return;
+    if (r.falta) { const t = JSON.stringify(r.save), agora = performance.now(); if (la !== t) { regravou = regravou.filter(x => agora - x < 5000); if (regravou.length < TETO) { regravou.push(agora); poeSave(r.save); } } }
+    aba.confere(cru(CHAVE)); if (!r.igual) f(r.save);
   };
   globalThis.addEventListener?.('storage', ouve); return () => globalThis.removeEventListener?.('storage', ouve);
 }
 
-export const exportar = (save = carregar()) => JSON.stringify({ app: 'LIFE UP 2027', save });
-// Só confere e devolve; quem chama confirma com a pessoa antes de salvar()
+export const exportar = (save = leSave()) => JSON.stringify({ app: 'LIFE UP 2027', save });
+
 export function importar(t) {
   if (typeof t !== 'string' || !t.trim()) return { ok: false, motivo: 'arquivo vazio' };
   if (t.length > MAX.save) return { ok: false, motivo: 'arquivo grande demais' };
@@ -140,16 +185,25 @@ export function importar(t) {
   return s ? { ok: true, save: s } : { ok: false, motivo: 'não parece um arquivo do LIFE UP' };
 }
 
-/* ---- Amigos por link ---- */
-// Só o que pode ser visto por qualquer pessoa: nenhuma meta, evento, cidade ou data
-export const perfilPublico = (save, resumo) => perfilLimpo({ id: save.id, nome: save.nome, visual: save.visual, equip: save.equip, nivel: resumo.nivel, semana: resumo.diasSemana });
+ 
+
+const TRATO = /^(seu|sr|sra|srta|senhor|senhora|dona|dna|d(?=\.)|dom|dr|dra|doutor|doutora|prof|profa|professor|professora|tia|tio|titia|titio|vó|vô|vo|vovó|vovô|vovo|mãe|pai|madrinha|padrinho|padre|pastor|pastora|irmã|irmão|frei|mestre|mestra|o|a|os|as)\.?$/i, LIGACAO = /^(d[aeo]s?|e)$/i;
+ 
+export function chamaDe(nome) {
+  const p = String(nome ?? '').trim().split(/\s+/); let i = 0; while (i < p.length - 1 && TRATO.test(p[i])) { i++; while (i < p.length - 1 && LIGACAO.test(p[i])) i++; }
+  return p.slice(0, i + 1).join(' ');
+}
+
+ 
+
+export const perfilPublico = (save, resumo) => perfilLimpo({ id: save.id, nome: chamaDe(save.nome), visual: save.visual, equip: save.equip, nivel: resumo.nivel, semana: resumo.diasSemana });
 function perfilLimpo(p) {
   if (!ehObj(p) || !id(p.id, 24)) return null;
   return { id: p.id, nome: texto(p.nome, 24) || 'Player 2', visual: visualLimpo(p.visual), equip: equipLimpo(p.equip), nivel: int(p.nivel, 1, 999), semana: int(p.semana, 0, 7) };
 }
 export function adicionaAmigo(save, perfil) {
   const p = perfilLimpo(perfil); if (!p || p.id === save.id) return save;
-  // Link curto (o do QR) vem sem roupa: vale a que já se conhecia
+  
   const vazio = o => !Object.keys(o || {}).length, junta = a => ({ ...p, ...(vazio(perfil.equip) && { equip: a.equip }), ...(vazio(perfil.visual) && { visual: a.visual }) });
   const amigos = save.amigos.some(a => a.id === p.id) ? save.amigos.map(a => a.id === p.id ? junta(a) : a) : [...save.amigos, p].slice(-MAX.amigos);
   return { ...save, amigos };
@@ -158,19 +212,27 @@ export function adicionaAmigo(save, perfil) {
 const b64 = t => { let s = ''; for (const b of new TextEncoder().encode(t)) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const deB64 = t => new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
 
-// { perfil, desafio?, n? }: n é quanto quem mandou já somou no desafio
+
+const APARENCIA = ['pele', 'rosto', 'olho', 'corOlho', 'sobr', 'boca', 'barba', 'cabelo', 'corCabelo', 'corpo', 'camiseta', 'calca', 'tenis', 'expr'];
+
+const LUGARES = ['cabelo', 'cabeca', 'olhos', 'rosto', 'pescoco', 'torso', 'pernas', 'pes', 'pulso', 'mao', 'costas', 'efeito', 'pet', 'pose', 'entrada', 'festa', 'moldura', 'cenario'];
+const poeAparencia = v => { const s = visualSeguro(v); return APARENCIA.map(k => s[k].toString(36)).join('') + (s.acess.length ? '.' + s.acess.map(n => n.toString(36)).join('') : ''); };
+const leAparencia = t => { const m = typeof t === 'string' && /^([0-9a-z]{1,40})(?:\.([0-9a-z]{1,20}))?$/.exec(t); return m ? { ...Object.fromEntries(APARENCIA.slice(0, m[1].length).map((k, i) => [k, parseInt(m[1][i], 36)])), acess: [...m[2] ?? ''].map(c => parseInt(c, 36)) } : null; };
+
+
 export function codificaConvite({ perfil, desafio, n }) {
   const p = perfilLimpo(perfil), d = desafio && desafioLimpo(desafio);
   if (!p) return null;
-  const corpo = { v: 1, p: [p.id, p.nome, p.nivel, p.semana, p.visual, p.equip], ...(d && { d: [d.id, d.nome, d.alvo, d.tag, d.de, d.ate], n: int(n, 0, maxParte(d)) }) };
+  const sabe = ([k]) => LUGARES.includes(k), roupa = Object.entries(p.equip), r = roupa.filter(sabe).map(([k, i]) => LUGARES.indexOf(k).toString(36) + i).join(' ');
+  const corpo = { v: 1, p: [p.id, p.nome, p.nivel, p.semana, {}, Object.fromEntries(roupa.filter(e => !sabe(e)))], a: poeAparencia(p.visual), ...(r && { r }), ...(d && { d: [d.id, d.nome, d.alvo, d.tag, d.de, d.ate], n: int(n, 0, maxParte(d)) }) };
   const t = b64(JSON.stringify(corpo));
-  return t.length <= MAX.convite ? t : b64(JSON.stringify({ ...corpo, p: [p.id, p.nome, p.nivel, p.semana, {}, {}] }));
+  return t.length <= MAX.convite ? t : b64(JSON.stringify({ ...corpo, r: undefined, p: [...corpo.p.slice(0, 5), {}] }));
 }
 export function decodificaConvite(t) {
   if (typeof t !== 'string' || t.length < 10 || t.length > MAX.convite || !/^[\w-]+$/.test(t)) return null;
   let o; try { o = JSON.parse(deB64(t)); } catch { return null; }
   if (!ehObj(o) || o.v !== 1 || !Array.isArray(o.p) || o.p.length !== 6) return null;
-  const [i, nome, nivel, semana, visual, equip] = o.p;
+  const [i, nome, nivel, semana, dele] = o.p, visual = leAparencia(o.a) ?? dele; let equip = o.p[5]; if (typeof o.r === 'string' && ehObj(equip)) for (const x of o.r.split(' ', 16)) { const k = LUGARES[parseInt(x[0], 36)]; if (k) equip = { ...equip, [k]: x.slice(1) }; }
   if (typeof nome !== 'string' || !Number.isInteger(nivel) || !Number.isInteger(semana) || !ehObj(visual) || !ehObj(equip)) return null;
   const perfil = perfilLimpo({ id: i, nome, nivel, semana, visual, equip }); if (!perfil) return null;
   if (o.d === undefined) return { perfil };
@@ -179,7 +241,7 @@ export function decodificaConvite(t) {
   return desafio && { perfil, desafio, n: Math.min(o.n, maxParte(desafio)) };
 }
 
-/* ---- Desafio da galera: cada um manda o próprio número, o jogo junta ---- */
+ 
 const maxParte = d => (difDias(d.de, d.ate) + 1) * 10;
 function desafioLimpo(d) {
   if (!ehObj(d) || !id(d.id, 24) || !dia(d.de) || !dia(d.ate) || d.ate < d.de || difDias(d.de, d.ate) > 366 || !Number.isInteger(d.alvo) || d.alvo < 1 || !texto(d.nome, 40)) return null;
@@ -189,7 +251,7 @@ function desafioLimpo(d) {
 }
 export const criaDesafio = ({ nome, alvo, tag = null, de, ate = somaDias(de, 29) }) => desafioLimpo({ id: idCurto(), nome, alvo, tag, de, ate });
 export const minhaParte = (save, d) => Math.min(maxParte(d), save.eventos.filter(e => !e.z && e.d >= d.de && e.d <= d.ate && (!d.tag || e.tag === d.tag)).length);
-// Link repetido ou antigo não soma de novo: vale o maior número de cada pessoa
+
 export function juntaParte(d, { id: quem, nome, n }) {
   if (!id(quem, 24) || !Number.isInteger(n) || n < 0 || (!Object.hasOwn(d.partes, quem) && Object.keys(d.partes).length >= MAX.galera)) return d;
   return { ...d, partes: { ...d.partes, [quem]: { nome: texto(nome, 24) || 'Player 2', n: Math.min(maxParte(d), Math.max(n, d.partes[quem]?.n ?? 0)) } } };
@@ -200,7 +262,7 @@ export function progressoDesafio(d, save) {
   const feito = partes.reduce((a, p) => a + p.n, 0);
   return { feito, alvo: d.alvo, pct: Math.min(1, feito / d.alvo), venceu: feito >= d.alvo, pessoas: partes.sort((a, b) => b.n - a.n) };
 }
-// Recebe o que veio no link e devolve o save com amigo e desafio atualizados
+
 export function aceitaConvite(save, convite) {
   if (!convite || convite.perfil.id === save.id) return save;
   let s = adicionaAmigo(save, convite.perfil); const { desafio, n, perfil } = convite;

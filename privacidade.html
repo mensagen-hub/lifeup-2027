@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="claro" data-hora="manha">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Privacidade no LIFE UP 2027</title>
+<meta name="description" content="O que fica no seu aparelho, o que sai dele e quando, e como apagar.">
+<meta name="theme-color" content="#FFF0D8">
+<link rel="icon" href="icone.png">
+<script>
+(function(){var t,r=document.documentElement;try{t=localStorage.getItem('lifeup2027:tema')}catch(e){}if(t?t==='escuro':matchMedia('(prefers-color-scheme:dark)').matches){r.dataset.tema='escuro';r.dataset.hora='noite';document.querySelector('meta[name=theme-color]').content='#1C2B4A'}})();
+</script>
+<link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="estilos/privacidade.css">
+</head>
+<body class="pv-pagina">
+<main>
+<a class="pv-casa" href="./"><img src="icone-192.png" alt="" width="40" height="40">LIFE UP 2027</a>
+<h1 class="t1">Privacidade</h1>
+<!-- Ajustes, dentro do jogo, mostra este mesmo trecho (js/ui/ajustes.js). Mudou o que o jogo guarda ou manda? Mude aqui. tests/privacidade.test.mjs confere -->
+<div class="pv" id="texto">
+<p>Seu jogo mora no seu aparelho. Não tem cadastro, anúncio nem rastreador.</p>
+<section class="cartao">
+<h2 class="t2">O que fica no aparelho</h2>
+<ul>
+<li>Seu nome ou apelido, seu personagem, nível, moedas e roupas.</li>
+<li>Suas metas e cada cuidado que você marca, com o dia.</li>
+<li>O que você conta em Ajustes, como aniversário, dia do pagamento e com o que pegar leve.</li>
+</ul>
+<p>Nem quem fez o jogo consegue ver isso.</p>
+</section>
+<section class="cartao">
+<h2 class="t2">O que sai, e quando</h2>
+<ul>
+<li><b>Convite.</b> Seu link leva seu primeiro nome, seu visual, sua roupa, seu nível e quantos dias você jogou na semana. Se for de um desafio, leva também o nome dele, o alvo e quanto você já somou. Metas, nunca.</li>
+<li><b>Cartão.</b> A imagem é feita no aparelho e só vai para onde você mandar.</li>
+<li><b>Tempo da cidade.</b> Com a Cidade ligada, o jogo pergunta ao <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> como está o tempo. Vai a posição com cerca de um quilômetro de folga e, na busca, o nome da cidade que você digitou. Seu nome não vai. Desligada, não vai nada.</li>
+<li><b>Mudança de navegador.</b> O link que leva o jogo para fora de um aplicativo carrega tudo, com as metas. Esse é só seu.</li>
+<li><b>Abrir o site.</b> Como em qualquer site, quem hospeda o jogo recebe o endereço de internet do seu aparelho. O serviço do tempo também, quando a Cidade está ligada.</li>
+</ul>
+</section>
+<section class="cartao">
+<h2 class="t2">Como apagar</h2>
+<ul>
+<li>Em Ajustes, toque em <b>Apagar tudo</b>. O jogo some do aparelho e não volta.</li>
+<li>Limpar os dados do site no navegador faz o mesmo. Ele também pode limpar sozinho, se você passar um tempo sem abrir. A <b>Cópia do jogo</b>, em Ajustes, existe para isso.</li>
+<li>O que você já mandou, como convite, cartão e cópia, fica com quem recebeu.</li>
+</ul>
+</section>
+<p class="nota">Vale para a versão de 28 de dezembro de 2026.</p>
+</div>
+<a class="botao" href="./">Abrir o jogo</a>
+</main>
+</body>
+</html>

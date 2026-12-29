@@ -1,5 +1,5 @@
-// Contagem anônima para o dono saber o que agrada: evento de lista fechada, dia e um número aleatório deste aparelho.
-// Nunca vai meta, nome, conta nem texto. Respeita o pedido do navegador de não ser rastreado e tem chave para desligar.
+
+
 import { ligada } from './config.js';
 import { pede, guarda, aleatorio } from './rede.js';
 

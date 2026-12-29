@@ -1,0 +1,37 @@
+/* A PEÇA e o PEDESTAL: guarda-roupa, coleções, pets, casas e loja usam daqui. Marcação em js/ui/arara.js. Carrega com estilo('arara'), junto com estilo('pecas'). */
+
+/* ---------- a grade de cartões. Cada um é uma .opcao (pecas.css): figura, nome e uma linha ---------- */
+.arara { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; } .arara > li { position: relative; display: grid; min-width: 0; } .arara .opcao { width: 100%; padding: 8px 6px 11px; } .arara .opcao > span:not(.pend-fig, .selo, .barra, .eu-casa-mini) { text-wrap: balance; overflow-wrap: anywhere; }
+/* fileira que anda com o dedo */
+.arara.fila { display: flex; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: calc(var(--margem) * -1); padding: 4px var(--margem) 16px; } .arara.fila::-webkit-scrollbar { display: none; } .arara.fila > li { flex: none; width: 112px; }
+/* a figura ocupa o cartão; a peça já vem com ar em volta na foto */
+.pend-fig { position: relative; display: block; width: 100%; aspect-ratio: 1.14; overflow: clip; } .pend-fig > :is(.efigie, img, .pend-brilho, .pend-moldura, .pend-cara, .pend-solta) { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; aspect-ratio: auto !important; margin: 0; } .pend-fig > .da-peca { transform: scale(1.14); }
+/* nome de uma ou de duas linhas: o preço ou o estado fica sempre na mesma altura da fila */
+.arara .opcao { grid-template-rows: auto 1fr; } .arara .opcao > span:nth-child(2) { align-self: start; }
+.pend-solta { background-repeat: no-repeat; left: 50% !important; width: auto !important; aspect-ratio: 1 !important; right: auto !important; translate: -50% 0; scale: 1.06; }
+.pend:is([data-slot=cabelo], [data-slot=pose], [data-slot=festa], [data-slot=entrada]) .pend-fig > .da-peca { transform: none; } .pend[data-slot=cabelo] .pend-fig > .da-peca { mask-image: linear-gradient(black 78%, transparent); } .pend-cara { mask-image: linear-gradient(black 86%, transparent); } .pend-cara .efigie { height: 100%; width: auto; aspect-ratio: 1; margin: 0 auto; }
+/* feito de selo só o que está com a pessoa. No provador é só o anel: ainda não é dela */
+.arara .opcao > .selo, .eu-looks .opcao > .selo { transform: scale(0); transition: transform var(--medio) var(--mola); } .arara .opcao[aria-pressed=true]:not(.prova) > .selo, .eu-looks .opcao[aria-pressed=true] > .selo { transform: none; } .arara .opcao.prova { background: var(--papel); }
+/* o que falta continua em cor: quem diz que falta é a linha embaixo */
+.arara .opcao.trancada :is(img, .efigie) { opacity: 1; filter: none; } .preco img { width: 16px !important; height: 16px; aspect-ratio: 1; margin: -1px -1px -1px 0; } .arara small { justify-content: center; min-height: 1rem; font-variant-numeric: normal; } .pend-nova { color: var(--verde-texto) !important; font-weight: 600 !important; }
+.sem-foto { display: grid; place-items: center; width: 100%; height: 100%; color: var(--apoio); } .sem-foto .ic { width: 38%; height: 38%; max-width: 72px; max-height: 72px; }
+/* enquanto o retrato não chega, um lugar macio espera por ele. Cartão vazio parece defeito */
+.so-dela img { visibility: hidden; } .pend-fig:has(img:not([src]), .so-dela)::before, .eu-look-foto:has(img:not([src]))::before { content: ''; position: absolute; inset: 50% auto auto 50%; width: 52%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: var(--trilho); animation: eu-espera 1.6s infinite alternate ease-in-out; } @keyframes eu-espera { to { opacity: .45; } }
+/* efeito e moldura, desenhados em casa */
+.pend-brilho .efigie { width: auto; height: 100%; margin: 0 auto; } .pend-moldura { padding: 7px; border-radius: var(--canto-m); background: linear-gradient(140deg, var(--m1), var(--m2)); } .pend-fig > .pend-moldura { inset: 4% 0 4% 50% !important; width: auto !important; height: auto !important; aspect-ratio: 1 !important; translate: -50% 0; } .pend-moldura .efigie { width: 100%; height: 100%; border-radius: 10px; background: var(--papel); }
+
+/* ---------- escolher de que tipo: ícone na pílula e o nome embaixo. Armário e loja ---------- */
+.tipos button { position: relative; display: grid; justify-items: center; align-content: start; gap: 3px; min-height: 56px; padding: 0 2px; font: 500 .8125rem/1.125rem var(--letra); color: var(--apoio); white-space: nowrap; } .tipo { position: relative; display: grid; place-items: center; width: 52px; height: 34px; border-radius: 17px; transition: background var(--rapido); } .tipos [aria-pressed=true] { color: var(--verde-texto); font-weight: 600; } .tipos [aria-pressed=true] > .tipo { background: var(--verde-suave); }
+
+/* .folga: a pessoa viva no pedestal. A câmera abre (mesaCorpo) e a placa fica 1,21 maior que o quadro: sobra ar em cima para o pulo e o cabelo alto, e nada é cortado. O pé e o tamanho dela na tela são os de sempre. .so = sem pet, no meio.
+   O gesso ocupa o lugar dela com o mesmo pé, a mesma altura e o mesmo centro, e a troca é num quadro só */
+.folga.folga > .mundo { position: absolute; left: -2.6%; top: -11.5%; width: 120.85%; height: 120.85%; pointer-events: none; } .folga.folga.so > .mundo { left: -11.6%; } .folga .mundo button { pointer-events: auto; } .folga button.eu { left: 34% !important; top: 16% !important; width: 33% !important; height: 63% !important; } .folga button.pet { left: 16% !important; top: 57% !important; width: 18% !important; height: 24% !important; } .folga canvas.quarto { transition: none !important; } .folga .vaga { display: none; }
+/* se o vivo falha de vez num aparelho que o aguenta, as figuras prontas entram no mesmo lugar */
+.folga:not(.so) .mundo:is([data-tem=espera], [data-tem=reserva]) img.quarto + .parada { left: 1.9% !important; bottom: 14.6% !important; width: 37.7% !important; } .folga:not(.so) [data-tem=reserva] img.quarto + .parada ~ .parada, .folga.so [data-tem=reserva] img.quarto + .parada { left: 24.1% !important; bottom: 21.2% !important; width: 53.4% !important; }
+.eu-gesso { position: absolute; left: 9.2%; top: -1%; width: 100%; height: 100%; max-width: none; pointer-events: none; } .so > .eu-gesso { left: .2%; } [data-tema=escuro] .eu-gesso { filter: brightness(.7); }
+
+.saldo { position: relative; display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 36px; padding: 0 12px 0 8px; margin-right: 2px; border-radius: var(--redondo); background: var(--papel); box-shadow: inset 0 0 0 1px var(--linha); font: 600 .875rem/1.125rem var(--letra); } .saldo img { width: 24px; height: 24px; } button.saldo { min-height: 44px; padding: 0 13px 0 8px; gap: 6px; } button.saldo > span { display: grid; justify-items: start; line-height: 1rem; font-feature-settings: 'tnum'; } button.saldo b { font: 600 .8125rem/1rem var(--letra); color: var(--verde-texto); } .saldo:focus-visible { border-radius: var(--redondo); } button.saldo:active { transform: scale(.97); }
+.eu-preco { display: inline-flex; align-items: center; gap: 3px; } .eu-preco img { width: 20px; height: 20px; }
+.letra-grande .arara:not(.fila) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .letra-grande .arara.fila > li { width: 150px; }
+@media (max-width: 374px) { .arara { gap: 8px; } } @media (max-width: 345px) { .arara .opcao { padding-inline: 4px; } }
+@media (min-width: 640px) { .arara.fila > li { width: 128px; } }

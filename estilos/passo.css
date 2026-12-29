@@ -1,8 +1,17 @@
-/* Folhas do ciclo: próximo passo, volta, conversa da semana e achados. Peças em estilo.css. */
-.passo-dentro { display: grid; gap: 16px; } .passo-dentro .centro { text-align: center; }
-.ev-numero { display: flex; align-items: baseline; gap: 8px; }
-.sete { display: grid; grid-template-columns: repeat(7, 1fr); max-width: 320px; margin-top: 16px; } .sete span { display: grid; justify-items: center; gap: 6px; font-size: .8125rem; font-weight: 700; color: var(--fraca); } .sete i { width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, var(--tinta) 9%, transparent); } .sete i.fez { background: var(--verde); }
-.ajuste { padding-top: 16px; border-top: 1px solid var(--linha); display: grid; gap: 4px; } .ajuste .opcoes { margin-top: 12px; }
-.achado { display: grid; place-items: center; } .achado canvas { width: 100%; height: 100%; image-rendering: pixelated; }
-.achado-novo { display: grid; justify-items: center; gap: 4px; text-align: center; padding: 8px 0; } .achado-novo .achado { margin-bottom: 12px; } .achado-novo .t-nota { max-width: 28ch; text-wrap: balance; min-height: 2.75rem; }
-.achados { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; } .achados button { height: 64px; display: grid; place-items: center; border-radius: var(--r2); } .achados button[aria-pressed=true] { background: var(--azul-fundo); }
+/* O ciclo (ui/passo.js): volta, conversa da semana, pet que chega e achados. A tela cheia é de festa.css; a estante, de estante.css. */
+.ps-volta { --luz: var(--ceu); } .ps-chegou, .ps-achou { --luz: var(--ouro-suave); } .ps-conversa { --luz: var(--verde-suave); }
+/* o bicho traz a coisa: ela de um lado, ele todo prosa do outro. Sozinho, ele fica no meio */
+.ps-achou .fs-palco { --ow: .5; --ox: -.215; --gx: .215; } .ps-achou .fs-vivo.bicho { --p: calc(var(--D) * .55); } .ps-achou .contato.da-bicho { --contato: 38%; --x: calc(50% + var(--gx) * 100%); }
+
+/* conversa: o bicho fala, a pessoa responde */
+.festa.ps-conversa .fs-diz { max-width: 520px; display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding-top: calc(var(--cima) + 8px); text-align: left; } .festa.ps-conversa .cartaz { font: 600 1.3125rem/1.625rem var(--letra); letter-spacing: -.018em; } .ps-conversa .fs-extra { width: auto; margin: 0 -10px 0 0; } .ps-conversa .fs-cena { container-type: normal; display: flex; flex-direction: column; width: 100%; max-width: 520px; margin-inline: auto; padding: 8px var(--margem) 0; overflow: hidden auto; } .ps-conversa .fs-pe { padding-top: 12px; }
+.papo { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; text-wrap: pretty; } .papo .balao { flex: none; max-width: min(34ch, 88%); padding: 14px 18px; font-size: 1.0625rem; line-height: 1.5rem; animation: assenta .35s var(--mola) backwards; } .papo > :nth-child(2) { animation-delay: .12s; } .papo.fim > :nth-child(1) { animation: none; } .papo.fim > :nth-child(2) { animation-delay: 0s; } .papo.fim > :nth-child(3) { animation-delay: .3s; }
+.ps-dias { display: grid; grid-template-columns: repeat(7, 26px); gap: 8px; margin-top: 12px; } .ps-dias span:not(.selo) { display: grid; justify-items: center; gap: 4px; font: 500 .8125rem/1rem var(--letra); color: var(--apoio); } .ps-dias .selo, .ps-dias i { width: 26px; height: 26px; border-radius: 50%; } .ps-dias i { background: var(--poco); box-shadow: inset 0 0 0 1.5px var(--trilho); }
+.quem-fala { position: relative; flex: 1 1 0; min-height: 0; container-type: size; } .quem-fala .fs-palco { --D: min(84cqw, 82cqh, 360px); --solo: calc(var(--D) * .1); } .quem-fala .fs-vivo.bicho { --p: min(var(--D) * .8, 60cqh); } @container (max-height: 60px) { .quem-fala .fs-palco { visibility: hidden; } }
+.respostas { display: grid; gap: 8px; width: 100%; } .respostas button { min-height: 52px; padding: 6px 18px; text-align: left; border-radius: var(--canto-m); background: var(--papel); box-shadow: inset 0 0 0 1px var(--linha), var(--s1); font: 600 1rem/1.375rem var(--letra); transition: transform var(--rapido), background var(--rapido); } .respostas button:active { transform: scale(.98); background: var(--verde-suave); }
+
+/* achados: quatro por tábua, sem nome embaixo; o nome mora na vitrine */
+.ps-vaos { --col: 4; --alto: 62px; row-gap: 10px; } .ps-vaos .es-vao > img { max-width: 88%; } .ps-vaos .es-fig[aria-pressed=true] img { transform: translateY(-4px); } .ps-vaos.uma > :nth-child(5) { display: none; } .es-estante.ps-vaos.uma > :nth-child(4) .es-vao::after { right: -100vw; }
+@media (min-width: 640px) { .ps-vaos { --col: 5; --alto: 96px; row-gap: 14px; } .ps-vaos.uma > :nth-child(5) { display: grid; } } @media (min-width: 900px) { .es-tela .ps-vaos { --alto: 88px; } }
+@media (max-height: 600px) { .papo .balao { padding: 11px 15px; font-size: 1rem; line-height: 1.375rem; } .respostas button { min-height: 46px; } }
+.letra-grande .ps-conversa .fs-cena { flex: 1 0 auto; overflow: visible; } .letra-grande .quem-fala { display: none; } .letra-grande .ps-vaos { --col: 3; } .letra-grande .ps-dias { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }

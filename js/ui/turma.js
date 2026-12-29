@@ -1,93 +1,95 @@
-// Ranking: só gente que a pessoa conhece. Cada link leva nome, visual, nível e dias em jogo; metas nunca. A rota continua se chamando `amigos`.
-// Pontos: XP da semana quando todo mundo da lista trouxer (a.xpSemana). Hoje o link traz dias em jogo e nível, então é isso que aparece, e a tela diz o que é.
-import { J, R, E, registra, grava, muda, hoje, resumo, num, sinaliza, temNuvem } from './app.js';
-import { h, troca, ic, folha, aviso, pergunta, vibra, comFoco } from './base.js';
-import { retrato } from './palco.js';
-import { Gente } from './gente.js';
+
+
+import { J, R, E, registra, hoje, num as conta, sinaliza, temNuvem } from './app.js';
+import { h, troca, ic, aviso, calmo, comFoco } from './base.js';
+import { num, botao, palavra, linha, folha } from './pecas.js';
+import { bicho, quemDemora } from './palco.js';
+import { eu as euAqui, dias, vale, rosto, retrato, curtoNome, soma, gesso, petDe, semMeuLink } from './galera.js';
+import { quandoMedir } from './recorte.js';
 import { som } from './som.js';
 import { estilo } from './estilo.js';
-import { meuLink, mandaLink, comp, zap, copiaLink } from './partilha.js';
-await estilo('turma');
+import { meuLink, mandaLink, zap, copiaLink } from './partilha.js';
+await Promise.all([estilo('turma'), estilo('pecas')]);
 
-const VALE = { '': 'missões', treino: 'treinos', livro: 'leituras', casa: 'tarefas de casa', social: 'encontros' };
-const OI = ['Passei aqui só para dizer que meu personagem está de olho no seu.', 'Seu personagem mandou avisar que está com saudade de XP.', 'Fiz a minha de hoje e lembrei de você.', 'Vim entregar um incentivo. Assina aqui.'];
-const CONVITE = 'Tô jogando LIFE UP 2027: a gente faz as coisas da vida e o personagem sobe de nível. Entra comigo?';
-const dias = n => `${n} ${n === 1 ? 'dia' : 'dias'}`, cara = a => h('span.cara', retrato(a.visual, a.equip, { corte: [24, 38, 48, 48], esc: 1 }));
+const CONVITE = 'Tô jogando LIFE UP 2027, um jogo de hábitos: a gente bebe água, dorme, se mexe e o personagem sobe de nível. Entra comigo?';
+const visita = () => import('./visita.js'), desafio = () => import('./desafio.js');
 
-/** Todo mundo em ordem: [{ eu, id, nome, visual, equip, nivel, pontos, ... }] e o que os pontos são */
+ 
 export function tabela() {
-  const r = resumo(), eu = { eu: true, id: J.s.id, nome: J.s.nome, visual: J.s.visual, equip: J.s.equip, nivel: r.nivel, semana: r.diasSemana }, L = [eu, ...J.s.amigos], xp = J.s.amigos.length > 0 && J.s.amigos.every(a => Number.isFinite(a.xpSemana)); if (xp) eu.xpSemana = R.semanal(J.s, hoje()).xp || 0;
-  return { xp, L: L.map(a => ({ ...a, pontos: xp ? a.xpSemana : a.semana })).sort((a, b) => b.pontos - a.pontos || b.nivel - a.nivel || !!b.eu - !!a.eu) };
+  const eu = euAqui(), L = [eu, ...J.s.amigos], xp = J.s.amigos.length > 0 && J.s.amigos.every(a => Number.isFinite(a.xpSemana)); if (xp) eu.xpSemana = R.semanal(J.s, hoje()).xp || 0;
+  const l = L.map(a => ({ ...a, pontos: xp ? a.xpSemana : a.semana })).sort((a, b) => b.pontos - a.pontos || b.nivel - a.nivel || !!b.eu - !!a.eu);
+  return { xp, L: l.map(a => ({ ...a, lugar: 1 + l.filter(b => b.pontos > a.pontos).length })) };
 }
 const nuvem = temNuvem() ? { conta: null, social: null } : null;
 
+ 
+const POSE = ['vitoria', 'confiante', 'aceno'];
+
 registra('amigos', el => {
-  el.classList.add('turma'); let gente = [], chave = '', viva = true; const topo = h('div.linha.pontas'), podio = h('div.podio'), resto = h('div.turma-resto'); el.append(h('div.pagina', topo, podio, resto));
+  el.classList.add('turma'); let chave = '', viva = true, chaveL = '', olho = null;
+  const chamar = palavra([ic('mais', 'p'), 'Chamar'], () => chama(), { 'data-foco': 'chamar' }), oQue = h('p.nota.tu-oque'), podio = h('div.tu-podio'), resto = h('div.tu-resto');
+  el.append(h('div.miolo.tu-a', h('div.topo', h('h1.t1', 'Ranking'), chamar), oQue, podio), h('div.miolo.tu-b', resto));
+  const ganho = (a, xp) => a.pontos ? xp ? `${conta(a.pontos)} XP` : dias(a.pontos) : 'de folga', abre = a => () => { som('clique'); visita().then(m => m.visita(a.eu ? null : a.id)); };
+  const quanto = (a, xp) => a.pontos ? [num(conta(a.pontos)), xp ? ' XP' : a.pontos === 1 ? ' dia' : ' dias'] : 'de folga', bloco = n => h('span.tu-bloco', { 'aria-hidden': 'true' }, h('i.contato'), h('b', n));
+
+  function degrau(a, n, so, xp) {
+    if (!a) return h('button.tu-lugar.vago', { 'data-n': n + 1, 'data-lugar': n + 1, 'aria-label': 'Lugar vago. Chamar alguém', 'data-foco': 'vago' + n, onclick: () => chama() }, gesso(), bloco(n + 1), !so && h('span.tu-nome', h('span.nota', 'Lugar vago')));
+    const f = retrato(a, { pose: POSE[n] }); f.classList.add('tu-pessoa'); quandoMedir(f, m => f.style.setProperty('--pe', m.pe.toFixed(3)));
+    return h('button.tu-lugar' + (a.eu ? '.eu' : ''), { 'data-n': n + 1, 'data-lugar': a.lugar, 'data-foco': 'p' + a.id, 'aria-label': `${a.lugar}º lugar: ${a.eu ? 'você' : a.nome}, ${ganho(a, xp)}, nível ${a.nivel}`, onclick: abre(a) }, f, bloco(a.lugar), !so && h('span.tu-nome', h('b', a.eu ? 'Você' : curtoNome(a.nome)), h('span.nota', quanto(a, xp))));
+  }
+  function gente(a, L, xp) {
+    const par = a.eu && a.pontos ? L.filter(b => !b.eu && b.pontos === a.pontos) : [], junto = par.length ? `, junto com ${curtoNome(par[0].nome)}${par.length > 1 ? ` e mais ${par.length - 1}` : ''}` : '';
+    return h('li' + (a.eu ? '.eu' : ''), h('button.linha', { 'data-foco': 'l' + a.id, onclick: abre(a) }, h('span.tu-n', { 'aria-label': `${a.lugar}º` }, a.lugar), rosto(a), h('span.meio', h('span.t3', a.nome), h('span.nota', `Nível ${a.nivel}${junto}`)), h('span.tu-dias', quanto(a, xp))));
+  }
+   
+  const onde = (a, xp) => h('div.tu-onde', h('button', { 'data-foco': 'onde', onclick: () => { som('clique'); const l = el.querySelector('.tu-gente .eu'); l?.scrollIntoView({ block: 'center', behavior: calmo() ? 'auto' : 'smooth' }); l?.querySelector('button').focus({ preventScroll: true }); } }, rosto(a), h('span', `Você está em ${a.lugar}º, ${a.pontos ? `com ${ganho(a, xp)}` : 'de folga nesta semana'}`), ic('seta')));
+  function vigia() { olho?.disconnect(); olho = null; const l = el.querySelector('.tu-gente .eu'), b = el.querySelector('.tu-onde'); if (!l || !b) return; olho = new IntersectionObserver(v => { const x = v.at(-1), r = x.rootBounds; b.classList.toggle('some', x.isIntersecting); b.classList.toggle('acima', !x.isIntersecting && !!r && x.boundingClientRect.top < r.top); }, { root: el, rootMargin: '0px 0px -40px' }); olho.observe(l); }
   function pinta() {
-    if (!viva) return; const { xp, L } = tabela(), so = L.length === 1, ds = J.s.desafios || [], quem = a => a.eu ? 'Você' : a.nome.split(' ')[0];
+    if (!viva) return; const { xp, L } = tabela(), so = L.length === 1, ds = J.s.desafios || [];
     if (!J.s.conquistas.galera && ds.some(d => E.progressoDesafio(d, J.s).venceu)) setTimeout(() => viva && !J.s.conquistas.galera && sinaliza({ desafioVencido: true }), 600);
-    troca(topo, h('div', h('h1.t-1', 'Ranking'), h('p.t-nota', xp ? 'XP desta semana' : 'Dias em jogo nesta semana')), L.length > 3 && h('button.redondo', { 'aria-label': 'Chamar alguém', onclick: chama }, ic('mais')));
-    const pontos = a => xp ? `${num(a.pontos)} XP` : dias(a.pontos), k = JSON.stringify(L.slice(0, 3).map(a => [a.id, a.nome, a.visual, a.equip, a.pontos])); if (k !== chave) {
-      chave = k; for (const g of gente) g.fim(); gente = []; const lugar = [1, 0, 2].map(n => { const a = L[n]; if (!a) return h('div.lugar.livre', { 'data-n': n + 1, 'aria-hidden': 'true' }, h('span.base')); const boneco = h('span.boneco'), b = h('button.lugar' + (a.eu ? '.eu' : ''), { 'data-n': n + 1, 'data-foco': 'p' + a.id, 'aria-label': `${n + 1}º lugar: ${quem(a)}, ${pontos(a)}, nível ${a.nivel}`, onclick: () => { som('clique'); a.eu ? g.faz(['aceno', 'paz', 'joia'][Math.random() * 3 | 0]) : visita(a.id); } }, boneco, h('span.base', h('b.t-2', n + 1), h('span', quem(a)), h('span.t-nota.numero', pontos(a)))), g = new Gente(boneco, { visual: a.visual, equip: a.equip, topo: 6, pe: 5, maior: 1.5, rotulo: quem(a) }); g.cv.setAttribute('aria-hidden', 'true'); g.cv.removeAttribute('role'); gente.push(g); if (!n) g.pronto.then(() => viva && g.faz('paz', 1.6)); return b; }); troca(podio, lugar);
-    }
+    oQue.textContent = xp ? 'XP desta semana' : 'Dias em jogo nesta semana'; chamar.hidden = oQue.hidden = so; el.classList.toggle('so', so);
+    const cara = a => [a.id, a.nome, a.visual, a.equip, a.pontos, a.nivel, a.lugar], k = JSON.stringify([xp, so, ...L.slice(0, 3).map(cara)]), devo = semMeuLink(), kl = JSON.stringify([xp, L.map(cara), ds, devo.map(a => a.id), nuvem?.conta?.presentes_novos, hoje()]);
+    if (k !== chave) { chave = k; comFoco(() => troca(podio, h('i.disco', { 'aria-hidden': 'true' }), [1, 0, 2].map(n => degrau(L[n], n, so, xp)))); }
+    if (kl === chaveL) return; chaveL = kl;
+    const outros = ds.toReversed().sort((a, b) => (hoje() > a.ate) - (hoje() > b.ate)), pres = nuvem?.conta?.presentes_novos, novo = () => desafio().then(m => m.novoDesafio()), linhas = [
+      ...devo.map(a => linha(`Falta o seu link para ${a.nome}`, { nota: `Só com ele ${a.nome} te vê no ranking.`, abre: () => { som('clique'); visita().then(m => m.devolve(a.id)); }, at: { 'data-foco': 'devo' + a.id }, fim: ic('seta') })),
+      pres > 0 && linha(pres === 1 ? 'Chegou um presente' : `Chegaram ${pres} presentes`, { abre: () => presentes(), at: { 'data-foco': 'presentes' }, fim: ic('presente') })].filter(Boolean);
     comFoco(() => troca(resto,
-      so ? h('div.vazio', h('h2.t-2', 'O pódio é todo seu'), h('p', 'Fica melhor com companhia. Suas metas ficam só com você.'), h('button.botao.principal', { onclick: chama }, 'Chamar alguém'), h('button.botao.texto', { onclick: cola }, 'Recebi um link'))
-        : L.length < 4 ? h('button.botao.principal.largo.turma-chama', { onclick: chama }, 'Chamar mais gente') : h('ol.lista.turma-lista', { start: 4 }, L.slice(3).map((a, i, _, n = i + 3) => h('li' + (a.eu ? '.eu' : ''), h(a.eu ? 'div.item' : 'button.item', a.eu ? {} : { 'data-foco': 'l' + a.id, onclick: () => { som('clique'); visita(a.id); } }, h('b.posicao.numero', { 'aria-label': `${n + 1}º` }, n + 1), cara(a), h('span.meio', h('b.t-3', a.eu ? 'Você' : a.nome), h('span.t-nota', `Nível ${a.nivel}`)), h('b.numero', pontos(a)))))),
-      h('div.lista.turma-mais', ds.map(linhaDesafio), nuvem?.conta?.presentes_novos > 0 && h('button.item', { onclick: presentes }, h('span.meio', h('b.t-3', nuvem.conta.presentes_novos === 1 ? 'Chegou um presente' : `Chegaram ${nuvem.conta.presentes_novos} presentes`)), ic('seta')), !so && !ds.length && h('button.item', { onclick: novoDesafio }, h('span.meio', h('b.t-3', 'Criar um desafio'), h('span.t-nota', 'Todo mundo soma para o mesmo número.')), ic('seta')), !so && ds.length > 0 && h('button.botao.texto', { onclick: novoDesafio }, 'Criar outro desafio')),
-      !so && h('p.t-nota.centro', 'Os números chegam com o link de cada pessoa.')));
+      so && h('div.tu-so', h('h2.t1', 'O pódio é todo seu.'), h('p', 'Sobrou lugar para mais gente. Cada pessoa entra por um link, e suas metas ficam só com você.'), botao('Chamar alguém', () => chama(), '', { 'data-foco': 'chama' }), palavra('Recebi um link', cola, { 'data-foco': 'cola' })),
+      linhas.length > 0 && h('ul.lista.tu-devo', linhas.map(x => h('li', x))),
+      L.length > 3 && h('ol.lista.tu-gente', L.slice(3).map(a => gente(a, L, xp))),
+      !so && h('p.nota.tu-pe-lista', 'Os números chegam com o link de cada pessoa.'),
+      (outros.length > 0 || !so) && h('section.tu-juntos', h('div.topo', h('h2.t2', 'Somar juntos'), outros.length > 0 && palavra([ic('mais', 'p'), 'Desafio'], novo, { 'data-foco': 'novo', 'aria-label': 'Criar outro desafio' })), outros.length ? outros.map(doDesafio) : h('div.lista', linha('Criar um desafio', { nota: 'Todo mundo empurra o mesmo número. Ninguém fica em último.', abre: novo, at: { 'data-foco': 'novo' }, fim: ic('seta') }))),
+      L.findIndex(a => a.eu) > 2 && onde(L.find(a => a.eu), xp))); vigia();
   }
-  function linhaDesafio(d) { const p = E.progressoDesafio(d, J.s); return h('button.item', { 'data-foco': 'd' + d.id, onclick: () => { som('clique'); abreDesafio(d.id); } }, h('span.meio', h('b.t-3', d.nome), h('span.t-nota', p.venceu ? 'Conseguiram!' : hoje() > d.ate ? 'Acabou o prazo. Valeu cada um.' : `${num(p.feito)} de ${num(p.alvo)} ${VALE[d.tag || ''] || 'missões'}`), h('span.barra', { 'aria-hidden': 'true' }, h('i', { style: `width:${Math.round(p.pct * 100)}%` }))), ic('seta')); }
+  function doDesafio(d) {
+    const p = E.progressoDesafio(d, J.s), falta = R.difDias(hoje(), d.ate);
+    return h('section.cartao.tu-desafio', h('button', { 'data-foco': 'd' + d.id, onclick: () => { som('clique'); desafio().then(m => m.abreDesafio(d.id)); } }, h('span.tu-pontas', h('span.t3', d.nome), ic('seta')), soma(p), h('span.tu-pontas.nota', h('span', h('b', conta(p.feito)), ` de ${conta(p.alvo)} ${vale(d.tag, p.alvo)}`), h('span', p.venceu ? 'Conseguiram.' : falta < 0 ? 'O prazo acabou.' : falta === 0 ? 'Hoje é o último dia.' : `${falta === 1 ? 'Falta' : 'Faltam'} ${dias(falta)}`))));
+  }
 
-  /* ---------- chamar gente ---------- */
+   
   async function chama() {
-    som('clique'); const link = meuLink(), { qr } = await import('./qr.js'), m = qr(link), foi = ok => { if (ok) sinaliza({ convidou: true }); }; let q = null; if (m) { const n = m.length + 6; q = h('canvas.pixel.qr', { width: n, height: n, role: 'img', 'aria-label': 'QR code do seu convite' }); const x = q.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, n, n); x.fillStyle = '#202334'; m.forEach((l, j) => l.forEach((v, i) => v && x.fillRect(i + 3, j + 3, 1, 1))); }
-    const cv = nuvem?.conta?.convites, f = folha({ titulo: 'Chamar alguém', corpo: h('div.convite', q, h('p.t-nota', q ? 'É só apontar a câmera. Ou mande o link.' : 'Mande o link. Ele leva seu nome e seu visual.'), cv?.entraram > 0 && h('p.t-nota', cv.entraram === 1 ? 'Uma pessoa já entrou pelo seu convite.' : `${cv.entraram} pessoas já entraram pelo seu convite.`), nuvem?.conta && publico()), acoes: [h('button.botao.principal.largo', { onclick: async () => foi(await mandaLink(CONVITE, link)) }, ic('compartilhar'), 'Mandar o link'), h('div.duas', h('a.botao', { href: zap(`${CONVITE} ${link}`), target: '_blank', rel: 'noopener', onclick: () => foi(true) }, 'WhatsApp'), h('button.botao', { onclick: async () => foi(await copiaLink(link)) }, 'Copiar')), h('button.botao.texto.largo', { onclick: () => { f.fecha(); cola(); } }, 'Recebi um link')] });
+    som('clique'); const link = meuLink(), { desenhoQr } = await import('./qr.js'), foi = ok => { if (ok) sinaliza({ convidou: true }); }, q = desenhoQr(meuLink(null, true), 'Código do seu convite', innerWidth < 360 ? 150 : 172), cv = nuvem?.conta?.convites, pet = petDe(euAqui());
+    const f = folha({ titulo: 'Chamar alguém', classe: 'tu-chamar', quem: pet ? bicho(pet) : retrato(euAqui(), { corte: 'busto', pose: 'aceno' }), corpo: [h('div.cartao.tu-qr', q, h('div', h('p.t3', q ? 'Quem está do seu lado aponta a câmera.' : 'Mande o link.'), h('p.nota', 'O convite leva seu nome, seu visual e seu nível. Metas, nunca.'))), cv?.entraram > 0 && h('p.nota', cv.entraram === 1 ? 'Uma pessoa já entrou pelo seu convite.' : `${cv.entraram} pessoas já entraram pelo seu convite.`), nuvem?.conta && publico()],
+      acoes: [h('a.botao', { href: zap(`${CONVITE} ${link}`), target: '_blank', rel: 'noopener', onclick: () => foi(true) }, ic('conversa'), 'Mandar no zap'), h('div.tu-saidas', palavra([ic('copiar', 'p'), 'Copiar o link'], async () => foi(await copiaLink(link))), navigator.share && palavra('Outro jeito', async () => foi(await mandaLink(CONVITE, link))), palavra('Recebi um link', () => { f.fecha('mudo'); cola(); }))] });
   }
-  function publico() { const c = nuvem.conta, b = h('button.interruptor', { role: 'switch', 'aria-checked': !!c.publico, 'aria-label': 'Perfil público', onclick: async () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); try { await nuvem.social.mudarPerfil({ publico: v }); c.publico = v; } catch { b.setAttribute('aria-checked', !v); aviso('Não mudou agora. Tente de novo.', { tipo: 'ruim' }); } } }); return h('div.item', h('span.meio', h('b.t-3', 'Perfil público'), h('span.t-nota', 'Quem tem seu código vê nome, visual e nível.')), b); }
+  function publico() { const c = nuvem.conta, b = h('button.linha', { role: 'switch', 'aria-checked': String(!!c.publico), onclick: async () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(v)); try { await nuvem.social.mudarPerfil({ publico: v }); c.publico = v; } catch { b.setAttribute('aria-checked', String(!v)); aviso('Não mudou agora. Tente de novo.', { tipo: 'ruim' }); } } }, h('span.meio', h('span.t3', 'Perfil aberto'), h('span.nota', 'Quem tem seu link vê nome, nível e visual. Metas, nunca.')), h('span.chave', { 'aria-hidden': 'true' })); return b; }
   function cola() {
-    const i = h('input.solto', { placeholder: 'Cole o link aqui', 'aria-label': 'Link recebido', autocomplete: 'off', oninput: () => { erro.hidden = true; } }), erro = h('p.turma-erro', { role: 'alert', hidden: true }, 'Esse link não é do jogo ou veio cortado.'), entra = () => { const c = lerConvite(i.value); if (!c) { som('nao'); erro.hidden = false; return i.focus(); } f.fecha(); recebe(c); };
-    const f = folha({ titulo: 'Recebi um link', corpo: h('div.secao', i, erro), acoes: h('button.botao.principal.largo', { onclick: entra }, 'Adicionar'), foco: 'input' }); i.onkeydown = e => { if (e.key === 'Enter') entra(); };
+    const i = h('input', { placeholder: 'Cole o link aqui', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, inputMode: 'url', 'aria-describedby': 'tu-erro', oninput: () => { campo.classList.remove('erro'); i.removeAttribute('aria-invalid'); recado.replaceChildren(); } }), recado = h('span.recado', { id: 'tu-erro', role: 'alert' }), campo = h('div.campo', h('label.sr', { htmlFor: 'tu-link' }, 'Link recebido'), i, recado), pet = petDe(euAqui()); i.id = 'tu-link';
+    const entra = () => { const t = i.value.trim(), c = lerConvite(t); if (c) { f.fecha('mudo'); return recebe(c); } som('nao'); campo.classList.add('erro'); i.setAttribute('aria-invalid', 'true'); recado.replaceChildren(ic('info'), !t ? 'Cole aqui o link que mandaram para você.' : /#c=|lifeup|life-up/i.test(t) || !/^https?:/i.test(t) ? 'Esse link veio cortado. Peça para mandar de novo.' : 'Esse link é de outro lugar. O do jogo tem #c= no meio.'); i.focus(); };
+    const f = folha({ titulo: 'Recebi um link', quem: pet ? bicho(pet) : retrato(euAqui(), { corte: 'busto', pose: 'curioso' }), corpo: campo, acoes: botao('Adicionar', entra), foco: 'input' }); i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); entra(); } });
   }
-
-  /* ---------- desafio: todo mundo soma, ninguém fica em último ---------- */
-  function novoDesafio() {
-    som('clique'); const T = [['treino', 'Treinos', 50], ['livro', 'Leituras', 40], ['casa', 'Casa', 40], ['', 'Qualquer missão', 100]]; let t = T[0], prazo = 30, alvo = t[2]; const nome = h('input.solto', { maxLength: 40, value: 'Desafio da galera', 'aria-label': 'Nome do desafio' }), cx = h('div.convida-campos'), op = (L, v, faz) => h('div.opcoes', L.map(([k, n]) => h('button.opcao', { 'aria-pressed': k === v, onclick: () => { som('clique'); faz(k); pinta2(); } }, n)));
-    const pinta2 = () => comFoco(() => troca(cx, h('div.secao', h('p.t-3', 'O que vale'), op(T, t[0], k => { t = T.find(x => x[0] === k); alvo = t[2]; })), h('div.secao', h('p.t-3', 'Juntos, quantos?'), h('div.conta-passo', h('button.redondo.cheio', { 'aria-label': 'Menos dez', onclick: () => { alvo = Math.max(10, alvo - 10); pinta2(); } }, ic('menos')), h('output.numerao', { 'aria-live': 'polite' }, alvo), h('button.redondo.cheio', { 'aria-label': 'Mais dez', onclick: () => { alvo = Math.min(1000, alvo + 10); pinta2(); } }, ic('mais')))), h('div.secao', h('p.t-3', 'Em quanto tempo'), op([[7, '7 dias'], [30, '30 dias'], [90, '90 dias']], prazo, k => { prazo = k; })))); pinta2();
-    const f = folha({ titulo: 'Novo desafio', corpo: h('div.convida-campos', nome, cx), acoes: h('button.botao.principal.largo', { onclick: () => { const d = E.criaDesafio({ nome: nome.value.trim() || 'Desafio da galera', alvo, tag: t[0] || null, de: hoje(), ate: R.somaDias(hoje(), prazo - 1) }); if (!d) return aviso('Confira o nome do desafio.'); muda({ desafios: [...(J.s.desafios || []), d].slice(-12) }); som('feito'); f.fecha(); abreDesafio(d.id); } }, 'Criar') });
-  }
-  function abreDesafio(id) {
-    const d = J.s.desafios.find(x => x.id === id); if (!d) return; const p = E.progressoDesafio(d, J.s), falta = R.difDias(hoje(), d.ate), so = p.pessoas.length < 2;
-    const f = folha({ titulo: d.nome, corpo: h('div.desafio', h('p', h('span.numerao', num(p.feito)), ` de ${num(p.alvo)} ${VALE[d.tag || ''] || 'missões'}`), h('span.barra', { 'aria-hidden': 'true' }, h('i', { style: `width:${Math.round(p.pct * 100)}%` })), h('p.t-nota', p.venceu ? 'Conseguiram. Tem gente que nem acredita.' : falta < 0 ? 'Acabou o prazo. Valeu cada um.' : falta === 0 ? 'Hoje é o último dia.' : `Faltam ${dias(falta)}. Cada pessoa manda o próprio link para somar.`), !so && h('ul.lista', p.pessoas.slice(0, 12).map(q => h('li.item', h('span.meio', q.eu ? 'Você' : q.nome), h('b.numero', num(q.n))))), h('div.linha.centro', h('button.botao.texto.curto', { onclick: () => comp('desafio', { desafio: { nome: d.nome, ...p }, link: meuLink(d), linkQr: meuLink(d, true) }) }, 'Fazer um cartão'), h('button.botao.texto.curto', { onclick: async () => { if (await pergunta('Sair do desafio?', 'Ele some daqui. Seu XP continua seu.', 'Sair')) { f.fecha(); muda({ desafios: J.s.desafios.filter(x => x.id !== d.id) }); } } }, 'Sair'))), acoes: h('button.botao.principal.largo', { onclick: () => mandaLink(so ? `Criei o "${d.nome}" no LIFE UP 2027. Entra e me devolve o seu link.` : `"${d.nome}" no LIFE UP 2027: já somamos ${p.feito} de ${p.alvo}. Entra e me devolve o seu link.`, meuLink(d)) }, ic('compartilhar'), so ? 'Chamar a galera' : 'Mandar o placar') });
-  }
-
-  /* ---------- perfil de quem está na turma ---------- */
-  const oi = a => { const f = OI[Math.random() * OI.length | 0]; return mandaLink(`${a.nome}, ${f[0].toLowerCase()}${f.slice(1)}`, meuLink()); };
-  function visita(id) {
-    const a = J.s.amigos.find(x => x.id === id); if (!a) return; const caixa = h('div.perfil-boneco'), sai = async () => { if (await pergunta('Tirar da turma?', `${a.nome} não recebe nenhum aviso.`, 'Tirar')) { f.fecha(); muda({ amigos: J.s.amigos.filter(x => x.id !== a.id) }); } }; let g;
-    const f = folha({ titulo: a.nome, corpo: [caixa, h('p.centro.perfil-frase', h('b', `Nível ${a.nivel}`), `, ${R.tituloDe(a.nivel).toLowerCase()}. ${a.semana ? `${dias(a.semana)} em jogo na semana.` : 'Semana de descanso.'}`), h('details.perfil-mais', h('summary.t-nota', 'Mais opções'), h('div.lista', a.codigo && nuvem?.conta && h('button.item', { onclick: () => presenteia(a) }, 'Mandar um presente'), h('button.item', { onclick: sai }, 'Tirar da turma'), a.codigo && nuvem?.social && h('button.item', { onclick: () => denuncia(a) }, 'Denunciar este perfil')))], acoes: h('button.botao.principal.largo', { onclick: () => oi(a) }, 'Mandar um oi'), aoFechar: () => g.fim() });
-    g = new Gente(caixa, { visual: a.visual, equip: a.equip, topo: 8, pe: 14, maior: 2, gira: true, rotulo: a.nome, toque: () => { vibra(8); g.faz('joia'); } }); g.pronto.then(() => g.faz('aceno', 1.8));
-  }
-  const MOTIVO = { nome_ofensivo: 'Nome ofensivo', se_passa_por_alguem: 'Se passa por alguém', assedio: 'Assédio', golpe: 'Golpe', outro: 'Outro motivo' };
-  // sem servidor não há a quem avisar: aí o perfil só oferece tirar da turma
-  function denuncia(a) {
-    const f = folha({ titulo: 'O que aconteceu?', corpo: h('div.lista', nuvem.social.MOTIVOS_DENUNCIA.map(m => h('button.item', { onclick: async () => { f.fecha(); try { await nuvem.social.denunciar(a.codigo, m); aviso('Recebido. Obrigado por avisar.'); } catch (e) { aviso(e.tipo === 'limite' ? 'Já chegaram seus avisos de hoje.' : 'Não foi agora. Tente de novo.', { tipo: 'ruim' }); } } }, MOTIVO[m] || m))) });
-  }
-  const MIMO = { cafe: 'Café', pastel: 'Pastel', ficha: 'Ficha', planta: 'Planta', trofeu: 'Troféu', fita: 'Fita', meia: 'Meia', abraco: 'Abraço' }, RECADO = { parabens: 'Parabéns!', forca: 'Força aí!', saudade: 'Saudade de você.', bora: 'Bora?', obrigado: 'Obrigado!', orgulho: 'Que orgulho.', feliz2027: 'Feliz 2027!' };
-  function presenteia(a) { const f = folha({ titulo: `Para ${a.nome}`, corpo: h('div.opcoes', nuvem.social.PRESENTES.map(t => h('button.opcao', { onclick: async () => { f.fecha(); try { const r = await nuvem.social.presentear(a.codigo, t); aviso(r?.ok === false ? r.motivo === 'ja_mandou' ? 'Hoje já foi um. Amanhã tem mais.' : 'Esse presente não saiu.' : `${MIMO[t]} a caminho.`); } catch { aviso('Não foi agora. Tente de novo.', { tipo: 'ruim' }); } } }, MIMO[t] || t))) }); }
-  async function presentes() { try { const L = await nuvem.social.meusPresentes(true); nuvem.conta.presentes_novos = 0; const f = folha({ titulo: 'Presentes', corpo: h('ul.lista', L.slice(0, 20).map(p => h('li.item', h('span.meio', h('b.t-3', MIMO[p.tipo] || p.nome), h('span.t-nota', [p.de?.nome && `De ${p.de.nome}.`, RECADO[p.recado]].filter(Boolean).join(' '))), p.de?.codigo && h('button.botao.curto', { onclick: () => { f.fecha(); presenteia(p.de); } }, 'Retribuir')))), aoFechar: pinta }); } catch { aviso('Os presentes não abriram agora.', { tipo: 'ruim' }); } }
+  const presentes = () => visita().then(m => m.presentes(nuvem, () => { chaveL = ''; pinta(); }));
   if (nuvem) Promise.all([import('../nuvem/social.js'), import('../nuvem/conta.js')]).then(async ([s, c]) => { nuvem.social = s; if (!c.conta()) return; nuvem.conta = await c.minhaConta(); pinta(); }).catch(() => {});
-  pinta(); return { refaz: pinta, fim() { viva = false; for (const g of gente) g.fim(); } };
+  pinta(); const sossega = quemDemora(podio); return { refaz: pinta, fim() { viva = false; sossega(); olho?.disconnect(); } };
 });
+ 
+export const servidor = () => nuvem;
 
-/* ---------- link que chega ---------- */
-const esquece = () => { try { sessionStorage.removeItem('convite'); } catch {} };
+ 
 export const lerConvite = t => { const m = String(t).match(/#c=([\w-]+)/) || String(t).trim().match(/^([\w-]{10,})$/); return m && E.decodificaConvite(m[1]); };
 export function recebe(c) {
   if (c.perfil.id === J.s.id) return aviso('Esse link é o seu mesmo. Mande para outra pessoa.');
   if (c.desafio && hoje() > c.desafio.ate) { c = { ...c, desafio: null }; aviso(`O desafio de ${c.perfil.nome} já terminou. A amizade segue valendo.`); }
-  const a = c.perfil, ja = J.s.amigos.some(x => x.id === a.id), caixa = h('div.perfil-boneco'); let g;
-  const f = folha({ titulo: ja ? `${a.nome} mandou novidades` : `${a.nome} quer jogar com você`, corpo: [caixa, h('p.centro.perfil-frase', c.desafio ? `"${c.desafio.nome}": juntos, ${num(c.desafio.alvo)} ${VALE[c.desafio.tag || ''] || 'missões'}. ${a.nome} já fez ${num(c.n)}.` : `Nível ${a.nivel}, ${R.tituloDe(a.nivel).toLowerCase()}.`)], aoFechar: () => { esquece(); g.fim(); }, acoes: [h('button.botao.principal.largo', { onclick: () => {
-    grava(E.aceitaConvite(J.s, c)); som('feito'); f.fecha(); aviso(ja ? 'Tudo em dia com a sua turma.' : `${a.nome} entrou na sua turma.`, 'Devolver link', () => mandaLink('Entrei! Esse é o meu link:', meuLink(c.desafio && J.s.desafios.find(d => d.id === c.desafio.id)))); sinaliza({ amigo: true });
-  } }, ja ? 'Atualizar' : 'Bora'), h('button.botao.texto.largo', { onclick: () => f.fecha() }, 'Agora não')] });
-  g = new Gente(caixa, { visual: a.visual, equip: a.equip, topo: 8, pe: 14, maior: 2, gira: true, rotulo: a.nome }); g.pronto.then(() => g.faz('aceno', 2.4));
+  return visita().then(m => m.chegou(c));
 }

@@ -1,10 +1,10 @@
-// Calendário: feriados, eventos e datas pessoais. Datas sempre como 'AAAA-MM-DD'; as contas usam UTC para não depender do fuso.
+
 const iso = (a, m, d) => new Date(Date.UTC(a, m - 1, d)).toISOString().slice(0, 10);
 const soma = (dia, n) => new Date(Date.parse(dia + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const diaSemana = dia => new Date(dia + 'T00:00:00Z').getUTCDay();
 const nesimo = (a, m, semana, n) => iso(a, m, 1 + (semana - diaSemana(iso(a, m, 1)) + 7) % 7 + (n - 1) * 7);
 
-// Páscoa pelo algoritmo gregoriano anônimo (Meeus/Jones/Butcher)
+
 export function pascoa(ano) {
   const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = b >> 2, e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
   const h = (19 * a + b - d - g + 15) % 30, i = c >> 2, k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
@@ -18,11 +18,11 @@ export function feriadosDe(ano) {
 export const FERIADOS = Object.fromEntries([2026, 2027, 2028].flatMap(a => feriadosDe(a).map(f => [f.dia, f])));
 
 const ultimoDia = (a, m) => new Date(Date.UTC(a, m, 0)).getUTCDate();
-// Dia 31 em mês curto vira o último dia do mês
+
 export const ehPagamento = (dia, pagamento) => { const [a, m, d] = dia.split('-').map(Number); return !!pagamento && d === Math.min(+pagamento, ultimoDia(a, m)); };
 export const ehAniversario = (dia, mmdd) => { if (!mmdd) return false; const [a, m, d] = dia.split('-').map(Number), [am, ad] = mmdd.split('-').map(Number); return m === am && d === Math.min(ad, ultimoDia(a, am)); };
 
-// Um evento por dia: o mais pessoal ganha, depois a data exata, e o período junino fica por último
+
 export function eventoDe(dia, { aniversario, pagamento } = {}) {
   const [a, m, d] = dia.split('-').map(Number), p = pascoa(a), md = dia.slice(5);
   if (ehAniversario(dia, aniversario)) return 'aniversario';

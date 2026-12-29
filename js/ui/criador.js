@@ -1,81 +1,125 @@
-// Criação do personagem: seis prontos, um dado e, para quem quer, todas as peças. A mesma tela edita depois.
-import { J, h, $, vai, muda, grava, E, montaNav } from './app.js';
-import { ic, troca, aviso, pergunta, camada, prende, vibra, calmo, espera, le } from './base.js';
+
+import { J, h, $, vai, muda, grava, E, montaNav, tarde } from './app.js';
+import { ic, troca, aviso, camada, prende, vibra, calmo, espera, le } from './base.js';
+import { botao, palavra, folha, selo } from './pecas.js';
+import { cena, corpo, veste3d } from './palco.js';
 import { som, liga } from './som.js';
 import { estilo } from './estilo.js';
-import { Gente, foto } from './gente.js';
 import { passa } from './comecar.js';
-import { VISUAIS, nomeSolto } from './visuais.js';
-import { PADRAO, sorteia, PELES, CABELOS_COR, OLHOS_COR, ROSTOS, OLHOS, SOBRANCELHAS, BOCAS, BARBAS, CABELOS, CORPOS, CAMISETAS, CALCAS, TENIS, ACESSORIOS, EXPRESSOES } from '../boneco/index.js';
-await estilo('comecar');
+import { PADRAO, visualSeguro } from '../jogo/visual.js';
+import { VISUAIS, nomeSolto, fotoPronta, fotoParecida } from './visuais.js';
+import { PARTES, PELES, NOMES, COMBINA, veste, sorteia, ordem, fileira } from './opcoes.js';
+await Promise.all([estilo('comecar'), estilo('pecas')]);
 
-/* ---------- as peças. corte = pedaço do 96x156 que aparece na miniatura; esc = tamanho do ponto ---------- */
-const CARA = [22, 32, 52, 52], nomeDe = (l, i) => typeof l[i] === 'string' ? l[i] : l[i]?.[0] ?? l[i]?.n ?? `Opção ${i + 1}`;
-const DET = [[29, 44, 38, 38], [29, 44, 38, 38], [26, 44, 44, 38], [30, 46, 36, 36], [29, 66, 38, 38], [14, 82, 38, 38], [14, 82, 38, 38], [28, 36, 38, 38], [26, 22, 44, 44], [24, 66, 48, 48], [28, 106, 40, 40], [14, 66, 44, 44], [29, 40, 38, 38], [27, 34, 42, 42]];
-export const PARTES = [
-  { id: 'cabelo', aba: 'Cabelo', campo: 'cabelo', lista: CABELOS, cores: CABELOS_COR, campoCor: 'corCabelo', corte: [12, 18, 72, 58], esc: 1.5, perto: 1 },
-  { id: 'pele', aba: 'Rosto', campo: 'rosto', lista: ROSTOS, cores: PELES.map((c, i) => ['Tom de pele ' + (i + 1), c]), campoCor: 'pele', corte: CARA, perto: 1 },
-  { id: 'olhos', aba: 'Olhos', campo: 'olho', lista: OLHOS, cores: OLHOS_COR, campoCor: 'corOlho', corte: [34, 51, 30, 18], esc: 3, perto: 1 },
-  { id: 'sobr', aba: 'Sobrancelha', campo: 'sobr', lista: SOBRANCELHAS, corte: [34, 46, 30, 16], esc: 3, perto: 1 },
-  { id: 'boca', aba: 'Boca', campo: 'boca', lista: BOCAS, corte: [34, 63, 30, 16], esc: 3, perto: 1 },
-  { id: 'barba', aba: 'Barba', campo: 'barba', lista: BARBAS, corte: CARA, perto: 1 },
-  { id: 'expr', aba: 'Expressão', campo: 'expr', lista: EXPRESSOES, corte: CARA, perto: 1 },
-  { id: 'corpo', aba: 'Corpo', campo: 'corpo', lista: CORPOS, corte: [12, 26, 72, 130], esc: 1 },
-  { id: 'camiseta', aba: 'Blusa', campo: 'camiseta', lista: CAMISETAS, corte: [22, 80, 52, 38] },
-  { id: 'calca', aba: 'Calça', campo: 'calca', lista: CALCAS, corte: [24, 98, 48, 52] },
-  { id: 'tenis', aba: 'Calçado', campo: 'tenis', lista: TENIS, corte: [24, 122, 48, 34] },
-  { id: 'acess', aba: 'Detalhes', campo: 'acess', lista: ACESSORIOS, soma: true }];
+ 
+const ABAS = [['rosto', 'Rosto', ['pele', 'olhos', 'sobr', 'boca', 'barba', 'expr'], 'mesaRosto'], ['cabelo', 'Cabelo', ['cabelo'], 'mesaRosto'], ['corpo', 'Corpo', ['corpo'], 'mesaCorpo'], ['roupa', 'Roupa', ['camiseta', 'calca', 'tenis', 'acess'], 'mesaCorpo']], abaDe = q => ABAS.find(a => a[2].includes(q));
 
-/** criar({ editando, comeca }) · editando: volta para Personagem e só troca o visual e o nome */
+ 
+const RASCUNHO = 'lifeup2027:rascunho', SEMANA = 6048e5;
+const rascunho = { le(editando) { try { const r = JSON.parse(localStorage.getItem(RASCUNHO)); return r && !!r.editando === !!editando && Date.now() - r.em < SEMANA ? r : null; } catch { return null; } }, poe(r) { try { localStorage.setItem(RASCUNHO, JSON.stringify({ ...r, em: Date.now() })); } catch {} }, tira() { try { localStorage.removeItem(RASCUNHO); } catch {} } };
+
+ 
+const LETRAS = 24, NO_FIM = `Cabem até ${LETRAS} letras.`;
+
+ 
+function poeFoto(alvo, f, chave) { if (alvo.dataset.k === chave) return; alvo.dataset.k = chave; const velhas = [...alvo.children], e = f(), im = e.querySelector('img'); alvo.append(e); const tira = () => velhas.forEach(x => x.remove()); if (velhas.length) !im || im.getAttribute('src') ? tira() : im.addEventListener('load', tira, { once: true }); }
+ 
+const FIXO = { numero: 1, semente: 1 }, daFileira = (g, i) => { const l = ordem(g), n = l.indexOf(i), e = h('span.efigie.cr-solta'); e.style.cssText = `background-image:url("${fileira(g)}");background-size:${l.length * 100}% 100%;background-position:${n / (l.length - 1) * 100}% 0`; return e; }, emGesso = (g, i) => { const e = daFileira(g, i); e.classList.add('cr-espera'); return e; };   
+ 
+const setas = (alvo, faz) => alvo.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d || !e.target.closest('[role=radio],[role=tab]')) return; e.preventDefault(); const l = [...alvo.querySelectorAll('[role=radio],[role=tab]')], n = l[(l.indexOf(e.target.closest('[role=radio],[role=tab]')) + d + l.length) % l.length]; n.focus(); (faz || (x => x.click()))(n); });
+
+ 
 export function criar({ editando, comeca = 0 } = {}) {
-  liga(); let v = { ...PADRAO, ...(editando ? J.s.visual : VISUAIS[comeca].v) }, qual = editando ? -1 : comeca, modo = editando ? 'ajustar' : 'prontos', aba = PARTES[0], pilha = [], rolando = false, fechou = false, palpite = nomeSolto(); $('#nav').hidden = true; $('#cria')?.remove();
-  const palco = h('div.palco-cria'), pe = h('section.pe-cria'), desf = h('button.redondo', { 'aria-label': 'Desfazer', onclick: () => { if (!pilha.length) return; const a = pilha.pop(); v = a.v; qual = a.qual; som('volta'); mostra(); } }, ic('desfazer'));
-  const nome = h('input', { id: 'nome-eu', maxLength: 24, autocomplete: 'nickname', enterKeyHint: 'done', spellcheck: false, value: J.s?.nome || '', placeholder: palpite, 'aria-label': 'Nome ou apelido, opcional', onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); nome.blur(); } } });
-  const apelido = h('label.apelido', nome, ic('editar'));
-  const el = h('main.cheia', { id: 'cria', tabIndex: -1, 'aria-label': editando ? 'Mudar o visual' : 'Criar personagem' }, h('header', h('button.redondo', { 'aria-label': 'Voltar', onclick: () => recua() }, ic('voltar')), editando ? h('h1.sr', 'Seu visual') : h('h1.t-2', 'Quem é você?'), desf), palco, pe); $('#jogo').append(el); const solta = camada(el, () => recua()); prende(el); if (editando) el.querySelector('header h1').after(apelido);
-  const p = new Gente(palco, { visual: v, equip: {}, topo: 8, pe: 20, maior: 3.5, gira: true, toque: () => { liga(); som('oi'); vibra(8); p.faz(['danca', 'pulo', 'paz', 'heroi'][Math.random() * 4 | 0]); } });
+  liga(); const antes = editando ? visualSeguro({ ...PADRAO, ...J.s.visual }) : null, r = rascunho.le(editando), feita = !editando && !r && J.s?.nome && visualSeguro({ ...PADRAO, ...J.s.visual }); let v = r ? visualSeguro(r.v) : feita || (editando ? antes : VISUAIS[comeca].v), qual = r ? r.qual ?? -1 : editando ? -1 : feita ? VISUAIS.findIndex(x => Object.keys(x.v).every(k => String(x.v[k]) === String(feita[k]))) : comeca, modo = editando || r?.modo === 'ajustar' ? 'ajustar' : 'prontos', parte = PARTES[r?.parte] ? r.parte : 'pele', palpite = r?.palpite || nomeSolto(), pilha = r && editando ? [{ v: antes, qual: -1 }] : [], rolando = false, fechou = false;
+  $('#nav').hidden = true; $('#cria')?.remove();
 
-  function poe(n, i = -1) { pilha.push({ v, qual }); if (pilha.length > 60) pilha.shift(); v = { ...v, ...n }; qual = i; mostra(); }
-  function mostra(so) { p.veste(v, {}); desf.style.visibility = pilha.length ? '' : 'hidden'; if (!so) painel(); }
-  function escolhe(i) { if (qual === i || rolando) return; som('clique'); vibra(8); poe(VISUAIS[i].v, i); p.faz(VISUAIS[i].pose, 1.8); }
-  // o dado: a pessoa roda uma vez, trocando de cara, e para em alguém
-  async function dado() {
-    if (rolando) return; rolando = true; som('dado'); vibra([10, 40, 10]); const fim = sorteia(); pilha.push({ v, qual });
-    if (!calmo()) { bDado.firstChild.animate([{ transform: 'none' }, { transform: 'rotate(360deg)' }], { duration: 500, easing: 'cubic-bezier(.2,.8,.3,1)' }); p.pose = null; p.vel = .5; for (let i = 0; i < 4 && !fechou; i++) { p.veste(sorteia(), {}); som('gira'); await espera(110 + i * 20); } }
-    if (fechou) return; v = { ...fim }; qual = -1; palpite = nomeSolto(palpite); nome.placeholder = palpite; p.vel = 0; p.giro = 0; rolando = false; mostra(); som('feito'); vibra(16); p.faz(['paz', 'heroi', 'vitoria', 'joia'][Math.random() * 4 | 0], 1.6); le('Visual novo sorteado');
+   
+  const nome = h('input', { id: 'nome-eu', maxLength: LETRAS, autocomplete: 'nickname', enterKeyHint: 'done', spellcheck: false, value: r?.nome ?? J.s?.nome ?? '', placeholder: 'Seu nome', 'aria-label': 'Seu nome ou apelido', oninput: () => { mede(); salva(); if (nome.value.length >= LETRAS) aviso(NO_FIM); }, onfocus: () => nome.select(), onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); nome.blur(); } } }), cabe = h('span.cr-nome', nome), placa = h('label.cr-placa', cabe, ic('editar')), mede = () => { cabe.dataset.v = nome.value || nome.placeholder; }; mede();
+  const desf = h('button.redondo', { 'aria-label': 'Desfazer', onclick: desfaz }, ic('desfazer')), palco = h('div.cr-palco'), titulo = h('h1.t2', editando ? 'Seu visual' : 'Quem é você?');
+  const grade = h('div.cr-fila', { role: 'radiogroup', 'aria-label': 'Prontos para jogar' }, VISUAIS.map((x, i) => h('button.opcao.cara', { role: 'radio', 'data-i': i, 'data-foco': 'pronto' + i, 'aria-label': x.nome, onclick: () => escolhe(i) }, h('span.cr-busto', { style: `--ox:${x.olho[0]};--oy:${x.olho[1]};--oz:${x.olho[2] || 1}` }, h('img', { src: fotoPronta(i), alt: '', width: 288, height: 288, draggable: 'false', decoding: 'async' })))));
+  const sorte = h('button.redondo.cheio.cr-dado', { 'aria-label': 'Sortear um visual', onclick: dado, onpointerdown: e => e.stopPropagation() }, ic('dado')), fim1 = botao('Sou eu', pronto), fim2 = botao(editando ? 'Salvar' : 'Sou eu', pronto);
+  const prontos = h('section.cr-prontos', { 'aria-label': 'Prontos para jogar' }, !editando && placa, grade, h('div.pe', botao('Ajustar', () => { som('clique'); abreMesa(); }, '.segundo'), fim1));
+  const regua = h('div.regua', { role: 'tablist', 'aria-label': 'O que mudar' }, ABAS.map(([id, n, p]) => h('button', { role: 'tab', id: 'g-' + id, 'data-foco': 'g' + id, 'aria-controls': 'cr-rola', onclick: () => abreParte(p.includes(parte) ? parte : p[0]) }, n))), fila = h('div.cr-partes', { role: 'tablist', 'aria-label': 'Partes' }), ha = () => fila.classList.toggle('mais', fila.scrollLeft + fila.clientWidth < fila.scrollWidth - 6),   rola = h('div.cr-rola', { id: 'cr-rola', role: 'tabpanel', tabIndex: -1 });
+  const recado = h('p.cr-recado', { role: 'status', hidden: true }, 'Neste aparelho o desenho é só parecido. O que você escolher fica guardado.');
+  const mesa = h('section.cr-mesa', regua, fila, recado, rola, h('div.pe', fim2));
+  const el = h('main.cr.nova' + (editando ? '.editando' : ''), { id: 'cria', tabIndex: -1, 'aria-label': editando ? 'Mudar o visual' : 'Criar personagem' }, h('div.topo.cr-topo', h('button.redondo', { 'aria-label': 'Voltar', onclick: () => recua() }, ic('voltar')), titulo, editando && placa, desf), palco, prontos, mesa); $('#jogo').append(el); const solta = camada(el, () => recua()); prende(el);
+  setas(grade); setas(regua); setas(fila); fila.addEventListener('scroll', ha, { passive: true });
+
+  let arrastou = false, semVivo = false; const capa = () => qual >= 0 ? fotoPronta(qual, 'palco') : semVivo && fotoParecida(v) || undefined, p = cena(palco, { quarto: false, cabe: true, camera: modo === 'prontos' ? 'corpo' : abaDe(parte)[3], visual: v, equip: {}, hora: 'manha', capa: capa(), toque: () => { if (arrastou) return; liga(); som('oi'); vibra(8); p.faz(['danca', 'festa', 'aceno', 'cocegas'][Math.random() * 4 | 0]); } }); p.el.prepend(h('span.disco', { 'aria-hidden': 'true' })); palco.append(sorte); p.el.querySelector('.eu').setAttribute('aria-label', 'Seu personagem. As setas viram para os lados');
+  
+  const parecido = () => { if (semVivo && qual < 0 && !fechou) recado.hidden = false; }; p.aoVivo.then(deu => { if (deu || fechou || veste3d()) return;   semVivo = true; if (qual < 0) p.troca({ capa: capa() }); marca(); parecido(); });
+  
+  { let x0 = null; palco.addEventListener('pointerdown', e => { if (rolando) return; x0 = e.clientX; arrastou = false; }); palco.addEventListener('pointermove', e => { if (x0 === null) return; const d = e.clientX - x0; if (!arrastou && Math.abs(d) < 8) return; if (!arrastou) { arrastou = true; try { palco.setPointerCapture(e.pointerId); } catch {} } p.gira(d * .013); }); const larga = () => { if (x0 === null) return; x0 = null; if (arrastou) { p.gira(0, true); setTimeout(() => { arrastou = false; }, 60); } }; for (const n of ['pointerup', 'pointercancel']) palco.addEventListener(n, larga);
+    let ang = 0; palco.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); p.gira(ang += d * .5); }); palco.addEventListener('focusout', () => { if (ang) { ang = 0; p.gira(0, true); } }); }
+
+   
+  function salva() { if (!fechou) rascunho.poe({ editando: !!editando, v, qual, modo, parte, palpite, nome: nome.value }); }
+  function mostra() { if (modo === 'prontos') montada = '';   desf.style.visibility = pilha.length ? '' : 'hidden'; marca(); salva(); parecido(); return p.troca({ visual: v, capa: capa() }); }
+  function poe(n, i = -1) { pilha.push({ v, qual }); if (pilha.length > 60) pilha.shift(); v = { ...v, ...n }; qual = i; return mostra(); }
+  function desfaz() { if (!pilha.length || rolando) return; ({ v, qual } = pilha.pop()); som('volta'); vibra(6); mostra(); le('Desfeito'); if (!pilha.length) (modo === 'prontos' ? grade.querySelector('[tabindex="0"]') : rola)?.focus({ preventScroll: true }); }
+  function escolhe(i) { if (qual === i || rolando) return; som('clique'); vibra(8); poe(VISUAIS[i].v, i); p.faz(['aceno', 'festa', 'danca'][i % 3]); }
+  
+  { let baixo = false; grade.addEventListener('pointerdown', () => { baixo = true; }); grade.addEventListener('pointermove', e => { const b = baixo && e.buttons && document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.cara'); if (b && grade.contains(b)) escolhe(+b.dataset.i); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) grade.addEventListener(n, () => { baixo = false; }); }
+
+  
+  async function dado(e) {
+    if (rolando) return; rolando = true; som('dado'); vibra([10, 40, 10]); const novo = sorteia(), sugere = !nome.value; e?.currentTarget?.firstChild?.animate?.(calmo() ? [] : [{ transform: 'none' }, { transform: 'rotate(360deg) scale(1.12)' }, { transform: 'rotate(360deg)' }], { duration: 560, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    const troca1 = () => { if (sugere) { palpite = nomeSolto(palpite); } return poe(novo); };
+    if (calmo()) await troca1(); else await new Promise(ok => { let a = 0, u = 0, pronta = false, foi = false; const t0 = performance.now(), q = t => { if (fechou) return ok(); const dt = Math.min(.05, (t - (u || t)) / 1000); u = t; a += dt * 13; if (!foi && a >= Math.PI * .85) { foi = true; som('gira'); Promise.race([troca1(), espera(2500)]).then(() => { pronta = true; }); } if (pronta && a % (Math.PI * 2) > Math.PI * 1.45 || t - t0 > 6000) { p.gira(a); p.gira(a, true); return ok(); } p.gira(a); requestAnimationFrame(q); }; requestAnimationFrame(q); });
+    rolando = false; if (fechou) return; som('feito'); vibra(16); p.faz(['festa', 'aceno', 'danca'][Math.random() * 3 | 0]); le('Visual novo sorteado');
   }
 
-  const grade = h('div.seis', { role: 'group', 'aria-label': 'Visuais prontos' }, VISUAIS.map((x, i) => h('button.cara', { 'data-i': i, 'aria-label': x.nome, onclick: () => escolhe(i) }, foto(x.v, {}, [22, 30, 52, 52], { esc: 1 }))));
-  // passar o dedo por cima das caras vai trocando, como quem corre a mão num teclado
-  { let baixo = false; const vaiNo = e => { const b = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.cara'); if (b && grade.contains(b)) escolhe(+b.dataset.i); }; grade.addEventListener('pointerdown', () => { baixo = true; }); grade.addEventListener('pointermove', e => { if (baixo && e.buttons) vaiNo(e); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) grade.addEventListener(n, () => { baixo = false; }); }
-  grade.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); const i = ([...grade.children].indexOf(document.activeElement) + d + 6) % 6; grade.children[i].focus(); escolhe(i); });
-  const bDado = h('button.redondo.dado', { 'aria-label': 'Sortear um visual', onclick: dado }, ic('dado')), bTroca = h('button.botao', { onclick: () => { modo = 'ajustar'; som('clique'); arruma(); } }, 'Ajustar'), bSou = h('button.botao.principal', { onclick: pronto }, editando ? 'Salvar' : 'Sou eu');
-  const abas = h('div.guias', { role: 'tablist', 'aria-label': 'Partes do personagem' }, PARTES.map(q => h('button', { role: 'tab', id: 'aba-' + q.id, 'data-id': q.id, onclick: () => { som('clique'); aba = q; enquadra(); painel(); mesa.scrollTop = 0; } }, q.aba))), mesa = h('div.pecas', { role: 'tabpanel' });
-  abas.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); const l = [...abas.children], i = (l.indexOf(document.activeElement) + d + l.length) % l.length; l[i].click(); l[i].focus(); });
-  function enquadra() { const n = modo === 'ajustar' && aba.perto ? 1 : 0; if (p.perto !== n) { p.perto = n; p.mede(); } }
-  function arruma() { el.classList.toggle('ajusta', modo === 'ajustar'); troca(pe, modo === 'prontos' ? [apelido, grade] : [abas, mesa], h('div.acoes-cria', bDado, modo === 'prontos' && bTroca, bSou)); enquadra(); painel(); }
-  let desenhou = '';
-  function painel() {
-    if (modo === 'prontos') { for (const b of grade.children) b.setAttribute('aria-pressed', +b.dataset.i === qual); return; }
-    for (const b of abas.children) { const on = b.dataset.id === aba.id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on) { abas.scrollTo({ left: b.offsetLeft - abas.clientWidth / 2 + b.offsetWidth / 2, behavior: calmo() ? 'auto' : 'smooth' }); mesa.setAttribute('aria-labelledby', b.id); } }
-    // trocar só o que está marcado não redesenha as miniaturas
-    const { [aba.campo]: _, ...resto } = v, k = aba.id + JSON.stringify(aba.soma ? v : resto); if (k !== desenhou) {
-      desenhou = k; const dentro = document.activeElement?.closest?.('.pecas') && document.activeElement.dataset.foco, y = mesa.scrollTop, x = mesa.querySelector('.cores')?.scrollLeft;
-      troca(mesa, aba.cores && h('div.cores', { role: 'group', 'aria-label': aba.id === 'pele' ? 'Tom de pele' : 'Cor' }, aba.cores.map(([n, c], i) => h('button.cor', { 'aria-label': n, 'data-foco': 'c' + i, 'data-cor': i, style: '--k:' + c, onclick: () => { som('clique'); poe({ [aba.campoCor]: i }); } }))),
-        h('div.minis.m-' + aba.id, aba.lista.map((n, i) => h('button.mini', { 'aria-label': nomeDe(aba.lista, i), 'data-foco': 'i' + i, 'data-i': i, onclick: () => pega(i) }, foto(aba.soma ? { ...v, acess: [i], ...([4, 5, 6, 9, 11].includes(i) && { camiseta: 1 }), ...(i === 10 && { calca: 4 }) } : { ...v, [aba.campo]: i }, {}, aba.soma ? DET[i] : aba.corte, { esc: aba.esc })))));
-      mesa.scrollTop = y; const cs = mesa.querySelector('.cores'); if (cs) cs.scrollLeft = x ?? cs.children[v[aba.campoCor] | 0]?.offsetLeft - cs.clientWidth / 2; if (dentro) mesa.querySelector(`[data-foco="${dentro}"]`)?.focus({ preventScroll: true });
-    }
-    for (const b of mesa.querySelectorAll('.mini')) b.setAttribute('aria-pressed', aba.soma ? v.acess.includes(+b.dataset.i) : (v[aba.campo] | 0) === +b.dataset.i); for (const b of mesa.querySelectorAll('.cor')) b.setAttribute('aria-pressed', (v[aba.campoCor] | 0) === +b.dataset.cor);
+   
+  function abreMesa() { modo = 'ajustar'; arruma(); $('#g-' + abaDe(parte)[0])?.focus({ preventScroll: true }); }
+  function arruma() { const m = modo === 'ajustar'; el.classList.toggle('ajusta', m); prontos.hidden = m; mesa.hidden = !m; titulo.classList.toggle('sr', m); if (!editando) m ? desf.before(placa) : prontos.prepend(placa); if (m) abreParte(parte, true); else { vista('corpo'); marca(); } salva(); }
+  
+  function vista(camera) { el.dataset.vista = /Rosto/.test(camera) ? 'rosto' : 'corpo'; p.mira(camera); }
+  let montada = '';
+  function abreParte(q, quieto) {
+    parte = q; const [aba, , partes, camera] = abaDe(q); if (!quieto) som('clique'); vista(camera); for (const b of regua.children) { const on = b.id === 'g-' + aba; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }
+    if (fila.dataset.de !== aba) { fila.dataset.de = aba; fila.hidden = partes.length < 2; troca(fila, partes.length > 1 && partes.map(x => h('button.chip', { role: 'tab', id: 'aba-' + x, 'data-foco': 'aba' + x, 'aria-controls': 'cr-rola', onclick: () => abreParte(x) }, PARTES[x].nome))); }
+    for (const b of fila.children) { const on = b.id === 'aba-' + q; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on) fila.scrollTo({ left: b.offsetLeft - fila.clientWidth / 2 + b.offsetWidth / 2, behavior: calmo() || quieto ? 'auto' : 'smooth' }); } ha();
+    rola.setAttribute('aria-labelledby', partes.length > 1 ? 'aba-' + q : 'g-' + aba); if (montada !== q) { montada = q; troca(rola, PARTES[q].grupos.map(monta)); rola.scrollTop = 0; marca(); const s = rola.querySelector('.cr-correr [aria-checked=true]'); if (s) s.parentNode.scrollLeft = s.offsetLeft - s.parentNode.clientWidth / 2 + s.offsetWidth / 2; } else marca();   salva();
   }
-  function pega(i) { som('clique'); vibra(6); if (aba.soma) return poe({ acess: v.acess.includes(i) ? v.acess.filter(k => k !== i) : [...v.acess, i] }); poe({ [aba.campo]: i }); }
+  function monta(g) {
+    
+    const vale = h('span', g.nota || ''), id = 'cr-t-' + (g.campo || g.titulo), roupa = abaDe(parte)[0] === 'roupa', sozinho = !roupa && PARTES[parte].grupos.length < 2, cab = sozinho ? h('div.cr-cab', h('h2.sr', { id }, g.titulo)) : h('div.cr-cab', h('h2.t3', { id }, g.titulo), roupa && !g.nota ? palavra('Combinações', combina, { 'aria-label': 'Combinações prontas', 'data-foco': 'combina' }) : vale), soma = g.jeito === 'soma', quais = g.quais || (g.cores || NOMES[g.campo]).map((_, i) => i);
+    const um = i => { const at = { 'data-i': i, 'data-foco': (g.campo || 'acess') + i, ...(soma ? { 'aria-pressed': 'false' } : { role: 'radio', 'aria-checked': 'false' }), onclick: () => pega(g, i) };
+      if (g.jeito === 'cor') return h('button.cor', { ...at, 'aria-label': g.cores[i][0], style: '--c:' + g.cores[i][1] }); if (g.jeito === 'iris') return h('button.cr-iris', { ...at, 'aria-label': g.cores[i][0], style: '--c:' + g.cores[i][1] }, h('i'));
+      const rotulo = NOMES[g.campo || 'acess'][i];   
+      return h((g.jeito === 'traco' ? 'button.opcao.cr-traco' : 'button.opcao.cr-op') + (g.quadrado ? '.quadrado' : '') + (g.nua ? '.nua' : ''), { ...at, ...(g.nua && { 'aria-label': rotulo }) }, h('span.cr-foto', { 'aria-hidden': 'true' }), !g.nua && h('span', rotulo), selo()); };
+    const caixa = h('div.' + { cor: 'cores', iris: 'cr-iriss', traco: 'cr-grade', opcao: 'cr-grade', soma: 'cr-grade', fileira: 'cr-fileira.cr-correr' }[g.jeito] + '.cr-caixa.j-' + (g.campo || 'acess'), { role: soma ? 'group' : 'radiogroup', 'aria-labelledby': id, style: (g.em ? '--em:' + g.em : '') + (g.alto ? ';--alto:' + g.alto : '') }, quais.map(um)); if (!soma) setas(caixa); caixa.grupo = g; caixa.vale = vale; return [cab, caixa];
+  }
+   
+  function marca() {
+    const roda = (l, on, papel) => { let tem = false; for (const b of l) { const s = on(+b.dataset.i); b.setAttribute(papel, s); if (papel === 'aria-checked') { b.tabIndex = s ? 0 : -1; tem ||= s; } } if (papel === 'aria-checked' && !tem && l[0]) l[0].tabIndex = 0; };
+    if (modo === 'prontos') return roda(grade.children, i => i === qual, 'aria-checked');
+    for (const c of rola.children) { const g = c.grupo; if (!g) continue; const soma = g.jeito === 'soma'; roda(c.children, i => soma ? v.acess.includes(i) : v[g.campo] === i, soma ? 'aria-pressed' : 'aria-checked'); if (g.cores && !g.calada) c.vale.textContent = g.cores[v[g.campo]][0]; c.style.setProperty('--pele', PELES[v.pele]);
+      if (g.foto) for (const b of c.children) { const i = +b.dataset.i, f = g.foto(v, i), a = b.querySelector('.cr-foto'), solta = f.peca || semVivo; a.classList.toggle('recorta', !!f.r); if (f.r && !solta) { a.style.cssText = `--z:${f.r[0]};--x:${f.r[1]};--y:${f.r[2]}`; } if (!a.firstChild && !solta) a.append(emGesso(g, i)); poeFoto(a, () => solta ? daFileira(g, i) : corpo(f.v, {}, { corte: f.corte, quem: FIXO }), solta ? 'solta' : JSON.stringify([f.v, f.corte])); } }
+  }
+  function pega(g, i) { if (rolando) return; const soma = g.jeito === 'soma'; if (!soma && v[g.campo] === i) return; som('clique'); vibra(6); if (!soma) return poe({ [g.campo]: i }); const par = i < 2 ? [1 - i] : []; poe({ acess: v.acess.includes(i) ? v.acess.filter(k => k !== i) : [...v.acess.filter(k => !par.includes(k)), i] }); }
+  function combina() { som('clique'); p.pausa(true); const f = folha({ titulo: 'Combinações prontas', aoFechar: () => p.pausa(false), corpo: h('div.cr-grade.cr-looks', { style: '--em:3' }, COMBINA.map(([n, c]) => { const x = veste(v, c), a = h('span.cr-foto', { 'aria-hidden': 'true' }); a.append(semVivo ? h('span.cr-monte', ['camiseta', 'calca', 'tenis'].map(k => daFileira(PARTES[k].grupos[0], c[k]))) : corpo(x, {}, { quem: FIXO }));   return h('button.opcao', { onclick: () => { f.fecha(); som('feito'); vibra(10); if (abaDe(parte)[0] !== 'roupa') abreParte('camiseta', true); poe(x); p.faz('festa'); } }, a, h('span', n)); })) }); }
 
+   
   function limpa() { fechou = true; solta(); setTimeout(() => p.fim(), 260); }
-  // voltar: das peças para os prontos, dos prontos para a abertura; editando, volta para Personagem
-  async function recua() { if (fechou) return; if (!editando && modo === 'ajustar') { modo = 'prontos'; som('fecha'); return arruma(); } if (editando && pilha.length && !await pergunta('Sair sem salvar?', 'O visual volta a ser o de antes.', 'Sair', 'Ficar', '')) return; limpa(); if (editando) { montaNav(); passa(el, () => vai('armario', { seco: true })); } else { const { abertura } = await import('./comecar.js'); passa(el, () => { abertura(); $('#jogo').append(el); }); } }
-  async function pronto() {
-    if (rolando || fechou) return; const n = E.texto(nome.value, 24) || J.s?.nome || palpite; bSou.disabled = true; som('nivel'); vibra(20); p.faz('joia', 1); limpa();
-    if (editando) { muda({ visual: v, nome: n }, true); await espera(calmo() ? 0 : 350); montaNav(); await passa(el, () => vai('armario', { seco: true })); return aviso('Visual novo salvo.'); }
-    grava({ ...(J.s || E.novo()), nome: n, visual: v }, true); const m = await import('./plano.js'); await espera(calmo() ? 0 : 450); passa(el, () => { m.escolheMetas(); $('#jogo').append(el); });
+  const confirma = () => new Promise(ok => { let quer = ''; const f = folha({ titulo: 'Salvar o visual novo?', acoes: [botao('Salvar', () => { quer = 'salva'; f.fecha(); }), palavra('Sair sem salvar', () => { quer = 'sai'; f.fecha(); })], aoFechar: () => ok(quer) }); });
+  
+  async function recua() {
+    if (fechou) return; if (!editando && modo === 'ajustar') { modo = 'prontos'; som('fecha'); arruma(); return prontos.querySelector('.segundo').focus({ preventScroll: true }); } if (editando && pilha.length) { const quer = await confirma(); if (quer === 'salva') return pronto(); if (!quer) return; }
+    limpa(); if (editando) { rascunho.tira(); montaNav(); return passa(el, () => vai('armario', { seco: true })); } const { abertura } = await import('./comecar.js'); passa(el, () => { abertura(); $('#jogo').append(el); });
   }
-  arruma(); mostra(true); el.focus({ preventScroll: true }); if (!editando) import('./plano.js'); return { fecha: recua };
+  
+  function comoTeChamo() {
+    const fim = h('p.recado', { role: 'status' }), i = h('input', { id: 'cr-como', maxLength: LETRAS, autocomplete: 'nickname', enterKeyHint: 'done', spellcheck: false, oninput: () => { fim.textContent = i.value.length >= LETRAS ? NO_FIM : ''; }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); entra(); } } }), leva = t => { nome.value = t; mede(); f.fecha('mudo'); p.pausa(false); pronto(); }, entra = () => { const t = E.texto(i.value, LETRAS); if (t) leva(t); else { som('nao'); i.focus(); } };
+    som('clique'); p.pausa(true); const f = folha({ titulo: 'Como te chamo?', corpo: h('div.campo', h('label.sr', { htmlFor: 'cr-como' }, 'Seu nome ou apelido'), i, fim), acoes: [botao('É esse', entra), palavra(`Pode ser ${palpite}`, () => leva(palpite))], foco: 'input', aoFechar: () => p.pausa(false) }); return f;
+  }
+  let indo = false;
+  async function pronto() {
+    if (rolando || fechou || indo) return; const n = E.texto(nome.value, LETRAS) || J.s?.nome; if (!n) return comoTeChamo(); let m;
+    
+    if (!editando) { indo = true; try { m = await tarde(() => import('./plano.js')); } catch { return; } finally { indo = false; } if (fechou) return; } som('nivel'); vibra(20); p.faz('festa'); limpa(); if (editando) rascunho.tira();
+    if (editando) { muda({ visual: v, nome: n }, true); await espera(calmo() ? 0 : 350); montaNav(); await passa(el, () => vai('armario', { seco: true })); return aviso('Visual novo salvo.'); }
+    grava({ ...(J.s || E.novo()), nome: n, visual: v }, true); await espera(calmo() ? 0 : 450); passa(el, () => { m.escolheMetas(); $('#jogo').append(el); });
+  }
+  arruma(); desf.style.visibility = pilha.length ? '' : 'hidden'; el.focus({ preventScroll: true }); if (!editando) setTimeout(() => import('./plano.js').catch(() => {}), 1200); if (r && editando) aviso('Continuei de onde você parou.'); return { fecha: recua };
 }

@@ -1,6 +1,6 @@
-// Regras do LIFE UP 2027. Tudo aqui é puro: recebe o save e o dia, devolve um save novo e nunca lê o relógio.
 
-/* ---- Dias (texto AAAA-MM-DD; contas em UTC, então horário de verão não interfere) ---- */
+
+ 
 const UM_DIA = 864e5, HORA = 36e5;
 const p2 = n => String(n).padStart(2, '0');
 const ms = dia => Date.UTC(+dia.slice(0, 4), +dia.slice(5, 7) - 1, +dia.slice(8, 10));
@@ -9,33 +9,35 @@ export const diaDe = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.get
 export const diaValido = s => typeof s === 'string' && /^(19|20)\d\d-\d\d-\d\d$/.test(s) && !isNaN(ms(s)) && deMs(ms(s)) === s;
 export const somaDias = (dia, n) => deMs(ms(dia) + n * UM_DIA);
 export const difDias = (de, ate) => Math.round((ms(ate) - ms(de)) / UM_DIA);
-export const diaSemana = dia => new Date(ms(dia)).getUTCDay();   // 0 = domingo
+export const diaSemana = dia => new Date(ms(dia)).getUTCDay();   
 const segundas = new Map();
 const segundaDe = dia => { let s = segundas.get(dia); if (!s) segundas.set(dia, s = somaDias(dia, -((diaSemana(dia) + 6) % 7))); return s; };
 export const semanaDe = dia => { const de = segundaDe(dia); return { de, ate: somaDias(de, 6) }; };
 const fimDoMes = dia => deMs(Date.UTC(+dia.slice(0, 4), +dia.slice(5, 7), 0));
 const limita = (n, a, b) => Math.min(b, Math.max(a, n));
 
-/* ---- Números do jogo ---- */
+ 
 export const XP_DIF = [0, 10, 20, 30, 50, 100];
 const MO_DIF = [0, 2, 4, 6, 10, 20];
-export const TETO_DIA = 120;          // XP de missões que rende cheio por dia
-const DEPOIS_DO_TETO = 0.2, SOBRA_MAX = 30;   // acima do teto rende 20%, até mais 30 XP; daí em diante, 1 XP simbólico
-export const CTX_POR_DIA = 3;
-const COMPLETO = { xp: 25, mo: 10 }, RETORNO = { xp: 25, mo: 15 }, CHEFE = { xp: 100, mo: 80 }, REVANCHE = { xp: 50, mo: 40 };
+export const TETO_DIA = 120;          
+const DEPOIS_DO_TETO = 0.2, SOBRA_MAX = 30;   
+export const CTX_POR_DIA = 3;         
+export const BONUS_DO_DIA = { xp: 25, mo: 10 };
+const RETORNO = { xp: 25, mo: 15 }, CHEFE = { xp: 100, mo: 80 }, REVANCHE = { xp: 50, mo: 40 };
 const GRAU_MAX = 5, PCT_GRAU = 0.03;
-const GOLPES_DIA = 6;                 // vinte metas de mentirinha não derrubam o chefe numa tarde
+const GOLPES_DIA = 6;                 
+const dosSeis = id => /^at-/.test(id);   
 export const PRECO = { comum: 60, incomum: 150, raro: 330, epico: 700, lendario: 1600 };
 export const CATEGORIAS = ['saude', 'saber', 'grana', 'carreira', 'bem', 'viver', 'livre'];
-// Etiquetas que as conquistas enxergam (em meta.tag, na missão de contexto ou deduzidas da unidade)
+
 export const TAGS = ['treino', 'livro', 'boleto', 'casa', 'cozinha', 'pendencia', 'saude', 'social', 'gentileza', 'sono', 'grana', 'agua', 'cama', 'louca', 'mercado', 'delivery', 'compras', 'airfryer'];
 const TAG_UNIDADE = { treino: 'treino', treinos: 'treino', corridas: 'treino', livro: 'livro', livros: 'livro', boleto: 'boleto', boletos: 'boleto' };
 
-/* ---- Níveis ---- */
+ 
 const curva = [0, 0];
 export function xpNivel(n) {
   n = Math.max(1, Math.floor(n));
-  for (let k = curva.length; k <= n; k++) curva[k] = 5 * Math.round((34 * (k - 1) ** 1.6 - 9 + 7 * Math.max(0, k - 68) ** 2) / 5);   // do 68 em diante a subida fica íngreme
+  for (let k = curva.length; k <= n; k++) curva[k] = 5 * Math.round((34 * (k - 1) ** 1.6 - 9 + 7 * Math.max(0, k - 68) ** 2) / 5);   
   return curva[n];
 }
 export function nivelDe(xp) {
@@ -47,7 +49,7 @@ export function nivelDe(xp) {
 export const TITULOS = [[1, 'Iniciante'], [5, 'Aprendiz'], [10, 'Explorador'], [15, 'Determinado'], [20, 'Aventureiro'], [30, 'Especialista'], [40, 'Mestre'], [50, 'Épico'], [75, 'Lendário'], [100, 'Imortal']];
 export const tituloDe = nivel => TITULOS.findLast(t => t[0] <= nivel)?.[1] ?? TITULOS[0][1];
 
-/* ---- Catálogo de itens (injetado: as regras não conhecem a arte) ---- */
+ 
 let catalogo = [], porIdItem = new Map();
 export function usarCatalogo(itens) { catalogo = [...itens]; porIdItem = new Map(itens.map(i => [i.id, i])); }
 export const itemDe = id => porIdItem.get(id) ?? null;
@@ -57,9 +59,9 @@ export function recompensaNivel(n) {
   return item ? { ...r, item: item.id } : r;
 }
 
-/* ---- Leitura do save numa passada só ---- */
+ 
 const soma = (o, k, n) => { if (k) o[k] = (o[k] || 0) + n; };
-const lidos = new WeakMap();   // eventos nunca mudam no lugar, só entram e saem: a mesma lista dá a mesma conta
+const lidos = new WeakMap();   
 function contas(save) {
   let c = lidos.get(save.eventos);
   if (c?.n !== save.eventos.length) lidos.set(save.eventos, c = contaEventos(save.eventos));
@@ -72,9 +74,9 @@ function contaEventos(eventos) {
   for (const e of eventos) {
     const t = new Date(e.h); c.horas.push({ d: e.d, hora: t.getHours() + t.getMinutes() / 60, noDia: diaDe(t) === e.d });
     c.xp += e.xp; c.mo += e.mo; c.n++;
-    let d = c.dias.get(e.d); if (!d) c.dias.set(e.d, d = { xp: 0, golpes: 0, ctx: 0, metas: 0, feitas: new Set() });
+    let d = c.dias.get(e.d); if (!d) c.dias.set(e.d, d = { xp: 0, golpes: 0, ctx: 0, seis: 0, metas: 0, feitas: new Set() });
     d.xp += e.xp; d.feitas.add(e.m);
-    if (e.t === 'ctx') { if (e.z !== 'limite') d.ctx++; } else if (!e.z) d.metas++;
+    if (!e.z) d.golpes++; if (e.t !== 'ctx') { if (!e.z) d.metas++; } else if (dosSeis(e.m)) d.seis++; else if (e.z !== 'limite') d.ctx++;
     const seg = segundaDe(e.d);
     let s = c.semanas.get(seg); if (!s) c.semanas.set(seg, s = { dias: new Set(), n: 0, tags: new Set(), treinos: new Set(), metas: {} });
     s.dias.add(e.d); s.n++; soma(s.metas, e.m, 1);
@@ -95,11 +97,11 @@ export function resumo(save, dia) {
   };
 }
 
-/* ---- Missões do dia ---- */
+ 
 export const emFerias = (save, dia) => save.ferias.some(f => f.de <= dia && dia <= f.ate);
 const noDia = (meta, dia) => meta.freq.tipo === 'dias' && meta.freq.dias.includes(diaSemana(dia));
 
-// Cumprimento da meta na semana, sem contar o próprio dia
+
 function daSemana(save, meta, dia, c) {
   const { de, ate } = semanaDe(dia), hoje = +!!c.dias.get(dia)?.feitas.has(meta.id);
   const feitas = c.semanas.get(de)?.metas[meta.id] ?? 0;
@@ -119,12 +121,17 @@ function aplicaTeto(bruto, mo, jaTem) {
   const xp = Math.max(1, cheio + resto);
   return { xp, mo: Math.round(mo * (bruto ? xp / bruto : 0)) };
 }
-// O que uma missão de contexto paga agora. Sem combo, para bater com o número que aparece no cartão dela
-export function valorCtx(save, dia, xp, c = contas(save)) {
-  const d = c.dias.get(dia), bruto = limita(Math.round((+xp || 10) / 2), 5, 15);   // ideia avulsa rende menos que a meta escolhida
-  return (d?.ctx ?? 0) >= CTX_POR_DIA ? { xp: 0, mo: 0 } : aplicaTeto(bruto, bruto / 5, d?.xp ?? 0);
+
+
+export function valorCtx(save, dia, alvo, c = contas(save)) {
+  const d = c.dias.get(dia), bruto = limita(Math.round((+(alvo?.xp ?? alvo) || 10) / 2), 5, 15);   
+  return noLimite(d, alvo) ? { xp: 0, mo: 0 } : aplicaTeto(bruto, bruto / 5, d?.xp ?? 0);
 }
-// Passou do combinado da semana: continua valendo, só que metade
+const noLimite = (d, alvo) => !dosSeis(alvo?.id) && (d?.ctx ?? 0) >= CTX_POR_DIA;
+ 
+export const xpLeve = xp => Math.min(xp, Math.max(5, Math.round(xp / 2)));
+export const estaLeve = (save, dia) => diaValido(save.visto.leveAte) && dia <= save.visto.leveAte && difDias(dia, save.visto.leveAte) < 7;
+
 const ehExtra = (meta, s) => meta.freq.tipo !== 'unica' && s.antes >= s.alvo;
 
 export function missoesHoje(save, dia, c = contas(save)) {
@@ -142,11 +149,16 @@ export function missoesHoje(save, dia, c = contas(save)) {
   }
   return lista.sort((a, b) => a.opcional - b.opcional);
 }
-export function diaCompleto(save, dia, c = contas(save)) {
-  return !!c.dias.get(dia)?.metas && missoesHoje(save, dia, c).every(m => m.opcional || m.feita);
-}
 
-/* ---- Combo de consistência: semanas cumpridas, não dias seguidos ---- */
+
+const BASTAM = 3, fezNoDia = d => d ? d.metas + d.seis + d.ctx : 0;
+export function diaCompleto(save, dia, c = contas(save)) {
+  const n = fezNoDia(c.dias.get(dia)); return n >= BASTAM || n > 0 && nadaDeve(save, dia, c);
+}
+ 
+export const nadaDeve = (save, dia, c = contas(save)) => missoesHoje(save, dia, c).every(m => m.opcional || m.feita);
+
+ 
 export function consistencia(save, dia, c = contas(save)) {
   const fim = segundaDe(dia);
   let grau = 0, semanas = 0, seg = segundaDe(save.criado < dia ? save.criado : dia), atual = { dias: 0, alvo: 1 };
@@ -162,13 +174,13 @@ export function consistencia(save, dia, c = contas(save)) {
     const plano = Math.max(uniao.size, vezes), alvo = Math.max(1, Math.ceil(0.6 * (plano || 3) * livres / 7));
     const cumpriu = dias >= alvo;
     if (cumpriu) { grau = Math.min(GRAU_MAX, grau + 1); semanas++; }
-    else if (seg < fim && livres && plano) grau = Math.max(0, grau - 1);   // a semana em curso nunca pune
+    else if (seg < fim && livres && plano) grau = Math.max(0, grau - 1);   
     if (seg === fim) atual = { dias, alvo };
   }
   return { grau, pct: grau * PCT_GRAU, semanas, semana: { ...atual, cumprida: atual.dias >= atual.alvo } };
 }
 
-/* ---- Volta de quem sumiu ---- */
+ 
 export function modoRetorno(save, dia, c = contas(save)) {
   let ult = ''; for (const d of c.dias.keys()) { if (d === dia) return null; if (d < dia && d > ult) ult = d; }
   if (!ult) return null;
@@ -176,12 +188,12 @@ export function modoRetorno(save, dia, c = contas(save)) {
   for (let d = somaDias(ult, 1); d < dia; d = somaDias(d, 1)) {
     if (emFerias(save, d)) continue;
     dias++;
-    faltou ||= dias > 6 || missoesHoje(save, d, c).some(m => !m.opcional);   // folga combinada não é sumiço
+    faltou ||= dias > 6 || missoesHoje(save, d, c).some(m => !m.opcional);   
   }
   return dias >= 4 && faltou ? { dias } : null;
 }
 
-/* ---- Chefe do mês ---- */
+ 
 export const CHEFES_MES = [
   ['boleto', 'Boleto Supremo'], ['segunda', 'Imperador da Segunda-feira'], ['carrinho', 'Monstro do Carrinho de Compras'],
   ['pendencias', 'Fantasma das Pendências'], ['edredom', 'Lorde Edredom'], ['cincominutos', 'Doutor Só Mais Cinco Minutinhos'],
@@ -191,44 +203,52 @@ export const CHEFES_MES = [
 const chefeDe = mes => CHEFES_MES[+mes.slice(5, 7) - 1];
 const vencidos = save => new Set(Object.values(save.chefes).filter(x => x.venceu).map(x => x.id));
 
-export function vidaDoChefe(save, dia) {
-  let plano = 0;
-  for (let d = dia, fim = fimDoMes(dia); d <= fim; d = somaDias(d, 1)) {
-    if (emFerias(save, d)) continue;
+
+const golpesDe = (serve, c) => { let n = 0; for (const [d, x] of c.dias) if (serve(d)) n += Math.min(GOLPES_DIA, x.golpes); return n; };
+
+
+const JANELA = 28, PESO_DO_PLANO = 7, FOLGA = 0.6, VIDA_MIN = 6, VIDA_DE_ESTREIA = 8;   
+export const VIDA_MAX = 110;
+export function vidaDoChefe(save, dia, c = contas(save)) {
+  let plano = 0, dias = 0; const n = limita(difDias(save.criado, dia), 0, JANELA), de = somaDias(dia, -n);
+  for (let d = dia; d <= fimDoMes(dia); d = somaDias(d, 1)) {
+    if (emFerias(save, d)) continue; dias++;
     for (const m of save.metas) if (m.estado === 'ativa') plano += m.freq.tipo === 'semana' ? m.freq.vezes / 7 : +noDia(m, d);
   }
-  return limita(Math.round(plano * 0.65), 6, 60);
+  const porDia = (golpesDe(d => d >= de && d < dia, c) + PESO_DO_PLANO * plano / Math.max(1, dias)) / (n + PESO_DO_PLANO);
+  return limita(Math.round(porDia * dias * FOLGA), n < JANELA && dias > 1 ? VIDA_DE_ESTREIA : VIDA_MIN, VIDA_MAX);
 }
-function golpesDoMes(mes, c) {
-  let n = 0;
-  for (const [d, x] of c.dias) if (d.startsWith(mes)) n += Math.min(GOLPES_DIA, x.metas) + Math.min(1, x.ctx) + c.bonus.has('completo:' + d);
-  return n;
-}
+const golpesDoMes = (mes, c) => golpesDe(d => d.startsWith(mes), c);
+ 
+export const golpesEm = (eventos, mes) => golpesDoMes(mes, contas({ eventos, bonus: [] }));
+ 
 export function chefeDoMes(save, dia) {
   const mes = dia.slice(0, 7), x = save.chefes[mes] ?? { vida: vidaDoChefe(save, dia), golpes: 0, venceu: null };
-  return { mes, ...chefeDe(mes), mesN: +mes.slice(5), vida: x.vida, golpes: x.golpes, venceu: x.venceu, pct: x.golpes / x.vida, diasRestantes: difDias(dia, fimDoMes(dia)) };
+  return { mes, ...chefeDe(mes), mesN: +mes.slice(5), vida: x.vida, golpes: x.golpes, falta: x.vida - x.golpes, restam: GOLPES_DIA - Math.min(GOLPES_DIA, contas(save).dias.get(dia)?.golpes ?? 0), venceu: x.venceu, pct: x.golpes / x.vida, diasRestantes: difDias(dia, fimDoMes(dia)) };
 }
-// Recalcula o mês a partir dos eventos, então desfazer funciona sozinho. Altera s (cópia de trabalho).
-function acertaChefes(s, dia, idEv) {
-  const mes = dia.slice(0, 7), c = contas(s), total = golpesDoMes(mes, c), saida = { chefe: null, venceu: [] };
-  if (!s.chefes[mes] && !total) return saida;
+
+
+function acertaChefes(s, dia, idEv, era) {
+  const mes = dia.slice(0, 7), x0 = s.chefes[mes], c = contas(s), agora = golpesDoMes(mes, c), saida = { chefe: null, venceu: [] };
+  if (!x0 && !agora) return saida;
   s.chefes = { ...s.chefes };
-  const antes = s.chefes[mes]?.golpes ?? 0;
+  const vida = x0?.vida ?? vidaDoChefe(s, dia, c), contados = golpesDoMes(mes, contas(era)), antes = x0?.golpes ?? 0;
+  
+  const firme = x0?.venceu && dia > x0.venceu && s.eventos.some(e => e.d <= x0.venceu && e.d.startsWith(mes)), total = Math.max(firme ? vida : 0, agora + (!x0 ? 0 : x0.venceu ? Math.max(0, vida - contados) : antes - contados));
   const bate = (m, vida, golpes, premio, extra) => {
     const x = s.chefes[m] ?? { id: chefeDe(m).id, venceu: null }, ganhou = golpes >= vida;
     if (ganhou && !x.venceu) { s.bonus = [...s.bonus, { id: 'chefe:' + m, d: dia, ...premio, motivo: `Venceu: ${chefeDe(m).nome}`, e: idEv }]; saida.venceu.push(m); }
     if (!ganhou && x.venceu) s.bonus = s.bonus.filter(b => b.id !== 'chefe:' + m);
     s.chefes[m] = { ...x, vida, golpes: Math.min(vida, golpes), venceu: ganhou ? x.venceu ?? dia : null, ...extra };
   };
-  const vida = s.chefes[mes]?.vida ?? vidaDoChefe(s, dia);
   bate(mes, vida, total, CHEFE);
-  // Dezembro: golpe que sobra vai para quem fugiu durante o ano
+  
   if (mes.endsWith('-12') && mes > '2027') {
     let sobra = Math.max(0, total - vida);
     for (let i = 1; i < 12; i++) {
       const m = `${mes.slice(0, 4)}-${p2(i)}`, x = s.chefes[m];
       if (x?.venceu && !x.rev) continue;
-      const custo = x?.rev ?? Math.max(6, Math.ceil((x?.vida ?? 12) / 2));
+      const custo = x?.rev ?? limita(Math.ceil((x?.vida ?? 12) / 2), 6, 30);
       if (sobra < custo && !x?.venceu) break;
       bate(m, x?.vida ?? 12, sobra >= custo ? x?.vida ?? 12 : 0, REVANCHE, { rev: custo });
       sobra = Math.max(0, sobra - custo);
@@ -239,7 +259,7 @@ function acertaChefes(s, dia, idEv) {
   return saida;
 }
 
-/* ---- Conquistas ---- */
+ 
 const DOMESTICAS = ['boleto', 'casa', 'cozinha', 'pendencia', 'cama', 'louca', 'mercado'];
 const CHUVA = ['chuva', 'tempestade'];
 const util = d => { const n = diaSemana(d); return n > 0 && n < 6; };
@@ -250,11 +270,11 @@ const chefes = n => x => vencidos(x.save).size >= n;
 const roupas = n => x => x.save.inv.filter(i => itemDe(i)?.via.tipo !== 'inicial').length >= n;
 const umaSemana = f => x => [...x.c.semanas.values()].some(f);
 const temp = s => s.clima?.sensacao ?? s.clima?.temp ?? s.temp ?? -99;
-// horário real do toque; "ok" lê isso dos eventos para que desfazer também funcione
+
 const horas = (x, f) => x.c.horas.filter(e => f(e.hora, e.noDia));
 const metasFeitas = x => x.save.metas.filter(m => m.estado === 'feita');
 
-// id, nome, como, frase, xp, ok(x) | { sinal(s, x) }, secreta. 'fora' = não sai mais (premiava só abrir o jogo ou virar a noite); quem tem, guarda
+
 export const CONQUISTAS = [
   ['primeiro', 'Apertei Start', 'Conclua a primeira missão', 'Fiz uma coisa. UMA. Já quero medalha.', 15, x => x.c.n >= 1],
   ['ritmo3', 'Pegando o Ritmo', 'Cumpra 3 semanas do seu plano', 'Três semanas cumprindo o combinado. Meu eu de janeiro tá desconfiado.', 40, x => consistencia(x.save, x.dia, x.c).semanas >= 3],
@@ -272,7 +292,7 @@ export const CONQUISTAS = [
   ['nivel25', 'Nível 25', 'Chegue ao nível 25', 'Nível 25. O tutorial finalmente acabou.', 80, nivel(25)],
   ['nivel50', 'Nível 50', 'Chegue ao nível 50', 'Nível 50. Metade do caminho e o joelho só reclamou duas vezes.', 150, nivel(50)],
   ['nivel75', 'Nível 75', 'Chegue ao nível 75', 'Nível 75. Aceito ser chamado de lenda em ambiente profissional.', 200, nivel(75)],
-  ['nivel100', 'Nível 100', 'Chegue ao nível 100', 'Zerei 2027. Cadê os créditos subindo?', 300, nivel(100)],
+  ['nivel100', 'Nível 100', 'Chegue ao nível 100', 'Zerei o jogo. Cadê os créditos subindo?', 300, nivel(100)],
   ['metadeprimeira', 'Meio Caminho Andado', 'Chegue à metade de uma meta', 'Metade da meta. Agora voltar dá o mesmo trabalho que terminar.', 40, x => x.save.metas.some(m => m.total >= 10 && (x.c.metas.get(m.id)?.q ?? 0) * 2 >= m.total)],
   ['tresmetas', 'Trinca de Metas', 'Conclua 3 metas', 'Três metas concluídas. A lista de ano novo tá até sem graça.', 120, x => metasFeitas(x).length >= 3],
   ['chefe1', 'Primeiro Tombo', 'Derrote um chefe do mês', 'Derrubei um chefe. Relaxa, RH, é do jogo.', 50, chefes(1)],
@@ -312,14 +332,15 @@ export const CONQUISTAS = [
   get item() { return catalogo.find(i => i.via.tipo === 'conquista' && i.via.id === id)?.id; },
 }));
 
-/** As que esta pessoa pode ver: as que saíram de linha só aparecem para quem já tem */
+ 
 export const medalhasDe = save => CONQUISTAS.filter(q => !q.fora || save.conquistas[q.id]);
 
 function semanaPerfeita({ save, dia, c }) {
   const { de, ate } = semanaDe(dia); let completos = 0;
   for (let d = de; d <= ate; d = somaDias(d, 1)) {
-    if (c.bonus.has('completo:' + d)) completos++;
-    else if (!emFerias(save, d) && save.metas.some(m => m.estado === 'ativa' && m.criada <= d && noDia(m, d))) return false;
+    const doDia = emFerias(save, d) ? [] : save.metas.filter(m => m.estado === 'ativa' && m.criada <= d && noDia(m, d));
+    
+    if (c.bonus.has('completo:' + d) && doDia.every(m => m.criada === d || c.dias.get(d)?.feitas.has(m.id))) completos++; else if (doDia.length) return false;
   }
   return completos >= 3 && save.metas.every(m => m.estado !== 'ativa' || m.freq.tipo !== 'semana' || m.criada > ate || (s => s.feitas >= s.alvo)(daSemana(save, m, dia, c)));
 }
@@ -330,8 +351,8 @@ function temColecao({ save }) {
 }
 const visao = (save, dia) => { const c = contas(save); return { save, dia, c, nivel: nivelDe(c.xp).nivel }; };
 
-/* ---- Prêmios ---- */
-// Itens que o save faz por merecer. Derivado do estado: catálogo novo entrega o que faltava, desfazer sabe o que tirar.
+ 
+
 function merecidos(x) {
   const mesesChefe = new Set(), idsChefe = vencidos(x.save), diasMes = {};
   for (const [m, k] of Object.entries(x.save.chefes)) if (k.venceu) mesesChefe.add(+m.slice(5));
@@ -342,7 +363,7 @@ function merecidos(x) {
   };
   return catalogo.filter(i => ok[i.via.tipo]?.(i.via)).map(i => i.id);
 }
-// Entrega níveis, conquistas e itens até nada mais mudar. Altera s (cópia de trabalho).
+
 function premia(s, dia, sinais, idEv) {
   const r = { subiu: [], conquistas: [], recompensas: [] };
   for (let volta = 0; volta < 20; volta++) {
@@ -369,11 +390,11 @@ export function avaliaConquistas(save, dia, sinais = {}) {
   return { save: s, novas: r.conquistas, subiu: r.subiu, recompensas: r.recompensas, ganhos: { xp: depois.xp - antes.xp, mo: depois.mo - antes.mo } };
 }
 
-/* ---- Concluir e desfazer ---- */
+ 
 const chaveNome = n => n.normalize('NFD').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase() || n.trim();
 const nada = save => ({ save, evento: null, ganhos: { xp: 0, mo: 0, combo: 0, diaCompleto: false, retorno: false, aviso: null }, subiu: [], recompensas: [], conquistas: [], chefe: null, metaFeita: null });
 
-// alvo: id da meta, ou { t:'meta', id, leve?, tag?, sinais? }, ou { t:'ctx', id, nome, xp, tag?, cat?, sinais? }
+
 export function concluir(save, dia, agora, alvo) {
   const nao = motivo => ({ ...nada(save), motivo });
   if (typeof alvo === 'string') alvo = { t: 'meta', id: alvo };
@@ -391,17 +412,17 @@ export function concluir(save, dia, agora, alvo) {
   }
   const c = contas(save), doDia = c.dias.get(dia), nome = (ctx ? alvo.nome || 'Missão relâmpago' : meta.nome).slice(0, 80);
 
-  // Relógio que voltou: cada missão já paga "no futuro" desconta uma daqui, sem travar quem só errou a data
+  
   const i0 = save.eventos.findIndex(e => e.h > h + 3 * HORA);
   const relogio = i0 >= 0 && save.eventos.filter(e => e.h > h + 3 * HORA).length > save.eventos.slice(i0).filter(e => e.z === 'relogio').length;
   const clone = !ctx && save.eventos.some(e => e.d === dia && e.t === 'meta' && chaveNome(e.nome) === chaveNome(nome));
-  const aviso = relogio ? 'relogio' : clone ? 'repetida' : ctx && (doDia?.ctx ?? 0) >= CTX_POR_DIA ? 'limite' : null;
+  const aviso = relogio ? 'relogio' : clone ? 'repetida' : ctx && noLimite(doDia, alvo) ? 'limite' : null;
   const ritmo = consistencia(save, dia, c);
   const v = aviso ? { xp: 0, mo: 0 }
-    : ctx ? valorCtx(save, dia, alvo.xp, c)
+    : ctx ? valorCtx(save, dia, alvo, c)
     : valor(dia, meta.dif, ehExtra(meta, daSemana(save, meta, dia, c)), ritmo.pct, c);
-  // versão leve: vale o dia inteiro, com metade do XP. Contada em páginas ou afins, soma uma. Numa pendência é só o primeiro passo: não encerra
-  const leve = !!meta && !!alvo.leve; if (leve && !aviso) { v.xp = Math.min(v.xp, Math.max(5, Math.round(v.xp / 2))); v.mo = Math.round(v.mo / 2); }
+  
+  const leve = !!meta && !!alvo.leve; if (leve && !aviso && !estaLeve(save, dia)) { v.xp = xpLeve(v.xp); v.mo = Math.round(v.mo / 2); }
   const tag = alvo.tag ?? meta?.tag ?? TAG_UNIDADE[meta?.unidade?.toLowerCase()];
   const evento = { id, d: dia, h, t: ctx ? 'ctx' : 'meta', m: alvo.id, nome, xp: v.xp, mo: v.mo, c: meta?.cat ?? alvo.cat ?? 'livre', ...(tag && { tag }), ...(meta && meta.por !== 1 && !leve && { q: meta.por }), ...(leve && { l: 1, ...(meta.freq.tipo === 'unica' && { q: 0 }) }), ...(aviso && { z: aviso }) };
 
@@ -413,13 +434,14 @@ export function concluir(save, dia, agora, alvo) {
     const m = contas(s).metas.get(meta.id);
     if (leve && meta.freq.tipo === 'unica' ? false : meta.freq.tipo === 'unica' ? !meta.total || m.q >= meta.total : meta.total && m.q >= meta.total) {
       s.metas = s.metas.map(x => x === meta ? { ...x, estado: 'feita' } : x); metaFeita = meta.id;
-      // vale pelos dias de estrada, então meta-relâmpago de 1 toque não vira mina de XP
-      if (m.dias.size > 1 && !relogio) { const xp = Math.min(150, 5 * m.dias.size); bonus('feita:' + meta.id, 'meta', { xp, mo: Math.round(xp / 2) }, `Meta concluída: ${meta.nome}`); }
+      
+      const paga = s.bonus.reduce((n, b) => n + (b.id.startsWith('feita:') ? b.xp : 0), 0), xp = Math.min(150, 5 * m.dias.size, 5 * GOLPES_DIA * contas(s).dias.size - paga);
+      if (m.dias.size > 1 && xp > 0 && !relogio) { bonus('feita:' + meta.id, 'meta', { xp, mo: Math.round(xp / 2) }, `Meta concluída: ${meta.nome}`); }
     }
   }
-  const completo = !relogio && diaCompleto(s, dia) && bonus('completo:' + dia, 'completo', COMPLETO, 'Dia completo');
+  const completo = !relogio && diaCompleto(s, dia) && bonus('completo:' + dia, 'completo', BONUS_DO_DIA, 'Bônus do dia');
   if (alvo.sinais?.evento && !s.visto['ev:' + alvo.sinais.evento]) s.visto = { ...s.visto, ['ev:' + alvo.sinais.evento]: id };
-  const ch = acertaChefes(s, dia, id);
+  const ch = acertaChefes(s, dia, id, save);
   for (const m of ch.venceu) premios.push({ tipo: 'chefe', mes: m, id: s.chefes[m].id, ...(m === ch.chefe.mes ? CHEFE : REVANCHE) });
   const p = premia(s, dia, alvo.sinais ?? {}, id), fim = contas(s);
   return {
@@ -432,20 +454,20 @@ export function desfazer(save, idEvento) {
   const ev = save.eventos.find(e => e.id === idEvento), vazio = { save, evento: null, devolveu: { xp: 0, mo: 0 }, conquistas: [], itens: [] };
   if (!ev) return vazio;
   const dia = ev.d, x0 = visao(save, dia), eraCompleto = diaCompleto(save, dia, x0.c);
-  const vale = (q, x) => q.ok?.({ ...x, dia: save.conquistas[q.id] });   // cada conquista é julgada no dia em que saiu
+  const vale = (q, x) => q.ok?.({ ...x, dia: save.conquistas[q.id] });   
   const valiam = new Set(CONQUISTAS.filter(q => save.conquistas[q.id] && vale(q, x0)).map(q => q.id)), itens0 = merecidos(x0);
   const s = { ...save, eventos: save.eventos.filter(e => e !== ev), conquistas: { ...save.conquistas } };
   const tira = f => { s.bonus = s.bonus.filter(b => !f(b)); };
 
   const meta = s.metas.find(m => m.id === ev.m), c1 = contas(s), resta = c1.metas.get(ev.m)?.q ?? 0;
   if (meta?.estado === 'feita' && resta < (meta.total ?? 1)) { s.metas = s.metas.map(m => m === meta ? { ...m, estado: 'ativa' } : m); tira(b => b.id === 'feita:' + meta.id); }
-  if (!contas(s).dias.get(dia)?.metas || (eraCompleto && !diaCompleto(s, dia))) tira(b => b.id === 'completo:' + dia);
+  if (!fezNoDia(contas(s).dias.get(dia)) || (eraCompleto && !diaCompleto(s, dia))) tira(b => b.id === 'completo:' + dia);
   if (!c1.dias.has(dia)) tira(b => b.id === 'retorno:' + dia);
   s.visto = Object.fromEntries(Object.entries(s.visto).filter(([, v]) => v !== ev.id));
-  acertaChefes(s, dia, null);
+  acertaChefes(s, dia, null, save);
 
-  // Só cai o que este evento sustentava. Conquista dá XP, que dá nível, que dá conquista: por isso esvazia e
-  // reconstrói de baixo para cima, em vez de tirar de cima para baixo (um prêmio não pode segurar a si mesmo).
+  
+  
   const todas = s.bonus, tinha = s.conquistas, dadas = new Set(itens0), fica = new Set(Object.keys(tinha).filter(q => !valiam.has(q)
     && !(CONQUISTAS.find(c => c.id === q)?.sinal && todas.some(b => b.id === 'conquista:' + q && b.e === ev.id))));
   let x1, nv = 1, mudou = true;
@@ -462,8 +484,8 @@ export function desfazer(save, idEvento) {
   return { save: s, evento: ev, devolveu: { xp: x0.c.xp - x1.c.xp, mo: x0.c.mo - x1.c.mo }, conquistas: perdidas, itens };
 }
 
-/* ---- Loja e armário ---- */
-export const precoDe = item => PRECO[item.rar];   // o preço do catálogo é só referência
+ 
+export const precoDe = item => PRECO[item.rar];   
 const oItem = i => typeof i === 'string' ? itemDe(i) : i;
 export function comprar(save, item, nivel = resumo(save).nivel) {
   item = oItem(item); const nao = motivo => ({ ok: false, save, motivo });
@@ -495,7 +517,7 @@ export function proximaRecompensa(save) {
   return { tipo: 'moedas', nivel: r.nivel + 1, pct: r.pct, texto: `${p.mo} moedas no nível ${r.nivel + 1}` };
 }
 
-/* ---- Retrospectiva da semana, do mês ou do ano ---- */
+ 
 const campea = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 export function retrospecto(save, de, ate) {
   const dentro = d => d >= de && d <= ate, c = contas({ ...save, eventos: save.eventos.filter(e => dentro(e.d)), bonus: save.bonus.filter(b => dentro(b.d)) });
@@ -518,5 +540,9 @@ export function retrospecto(save, de, ate) {
 }
 export const semanal = (save, dia) => { const s = semanaDe(dia); return retrospecto(save, s.de, s.ate); };
 export const mensal = (save, dia) => retrospecto(save, dia.slice(0, 8) + '01', fimDoMes(dia));
-// a pré-temporada de dezembro de 2026 entra na conta de 2027
-export const anual = (save, ano = 2027) => retrospecto(save, ano === 2027 ? '2026-12-01' : `${ano}-01-01`, `${ano}-12-31`);
+ 
+export const anoDoJogo = dia => Math.max(2027, +dia.slice(0, 4));
+export const doAno = ano => ({ de: ano === 2027 ? '2026-12-01' : `${ano}-01-01`, ate: `${ano}-12-31` });
+ 
+export const anoDaRetro = (save, dia) => { const a = anoDoJogo(dia), { de, ate } = doAno(a - 1); return a > 2027 && dia.slice(5, 7) === '01' && save.eventos.some(e => e.d >= de && e.d <= ate) ? a - 1 : a; };
+export const anual = (save, ano = 2027) => { const { de, ate } = doAno(ano); return retrospecto(save, de, ate); };
