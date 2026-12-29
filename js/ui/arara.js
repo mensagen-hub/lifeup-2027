@@ -10,6 +10,7 @@ import { brilho } from './brilho.js';
 import { NOMES, PARTES, fileira, ordem } from './opcoes.js';
 import { GESSO } from './visuais.js';
 import { meu, comoGanha, curto } from './armario.js';
+import { visualSeguro } from '../jogo/visual.js';
 
  
 const NOME = { cabelo: ['Cabelo', 0], pet: ['Pet', 0], pose: ['Pose', 1], festa: ['Comemoração', 1], entrada: ['Entrada', 1], efeito: ['Brilho', 0], moldura: ['Moldura', 1], cenario: ['Lugar', 0] }, GRAU = { comum: ['comum', 'comum'], incomum: ['incomum', 'incomum'], raro: ['raro', 'rara'], epico: ['épico', 'épica'], lendario: ['lendário', 'lendária'] };
@@ -49,7 +50,7 @@ const SEMPRE = { cima: ['torso', 'camiseta'], baixo: ['pernas', 'calca'], pes: [
 export const ROUPA = ['camiseta', 'calca', 'tenis'];
  
 export function deSempre(grupo, n) {
-  const [slot, campo] = SEMPRE[grupo] || []; if (!slot) return null; n ??= +J.s.visual[campo] || 0; const g = PARTES[campo].grupos.find(x => x.campo === campo), l = ordem(g), k = Math.max(0, l.indexOf(n));
+  const [slot, campo] = SEMPRE[grupo] || []; if (!slot) return null; n ??= visualSeguro(J.s.visual)[campo]; const g = PARTES[campo].grupos.find(x => x.campo === campo), l = ordem(g), k = Math.max(0, l.indexOf(n));
   return { slot, campo, n, nome: NOMES[campo][n] || NOMES[campo][0], fig: () => { if (campo === 'cabelo') return h('span.pend-cara', corpo(J.s.visual, {}, { corte: 'cabeca' })); const e = h('span.pend-solta'); e.style.cssText = `background-image:url("${fileira(g)}");background-size:${l.length * 100}% 100%;background-position:${k / (l.length - 1) * 100}% 0`; return e; } };
 }
  
