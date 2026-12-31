@@ -60,7 +60,9 @@ function tira(j) { const i = pilha.indexOf(j); if (i < 0) return false; pilha.sp
 function surdo() { const j = $('#jogo'); j.classList.add('surdo'); setTimeout(() => j.classList.remove('surdo'), 260); }
 
 export function camada(raiz, fecha) { const j = { fecha, raiz }; pilha.push(j); trava(); return () => tira(j); }
-export const fechaTopo = () => { const j = pilha.at(-1); if (j) j.fecha(); return !!j; };
+export const fechaTopo = () => { const j = pilha.at(-1) || (baixo && { fecha: baixo }); if (j) j.fecha(); return !!j; };
+ 
+let baixo = null; export const noVoltar = fecha => { baixo = fecha; return () => { if (baixo === fecha) baixo = null; }; };
 export const temJanela = () => pilha.length > 0;
 const FOCAVEL = 'button:not([disabled]),input:not([disabled]),select,textarea,a[href],[tabindex="0"]';
 

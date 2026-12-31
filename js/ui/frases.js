@@ -43,7 +43,7 @@ export const ESTREIA = 'Primeiro passo dado. Boa!';
  
 export const FORA_DA_META = nome => [`Contou como ${nome}. A meta espera você.`, 'Contou. A meta espera você.', 'Contou assim mesmo.'];
  
-export const SEM_XP = { limite: ['Por você. Extra, só amanhã.', 'Por você, dessa vez.'], relogio: ['Contou sem XP: o relógio mudou.', 'Sem XP: o relógio mudou.'] };
+export const SEM_XP = { cedo: ['Contou. O XP dela volta depois.', 'Contou, por você.'], junto: ['Contou junto com o cuidado de hoje.', 'Contou junto.'], limite: ['Por você. Extra, só amanhã.', 'Por você, dessa vez.'], relogio: ['Contou sem XP: o relógio mudou.', 'Sem XP: o relógio mudou.'] };
 export const OS_SEIS = 'Os seis. Que dia.', FECHOU = ['Tudo de hoje, feito.', 'O resto é sobremesa.', 'Fechou o dia inteiro.', 'Lista vazia. Tirei print.', 'Passa a régua. Fechou.'];   
 export const JA = ['Já está na conta de hoje.', 'Essa já valeu hoje.', 'Já contou hoje.'];
 export const VOLTOU = ['Que bom ter você de volta.', 'Olha quem chegou. Senta aí.'];

@@ -8,6 +8,12 @@ export const extenso = n => NUM[n] ?? String(n);
 export const lista = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' e ' + l.at(-1);
  
 export const daSemana = (feitas, alvo) => `${maiuscula(extenso(feitas))} de ${extenso(alvo)} nesta semana`;
+ 
+export const NESTE = { 1: 'neste mês', 3: 'neste trimestre', 6: 'neste semestre', 12: 'neste ano' };
+ 
+export const doPeriodo = (feitas, alvo, meses) => `${maiuscula(extenso(feitas))} de ${extenso(alvo)} ${NESTE[meses]}`;
+ 
+export const masculino = n => extenso(n).replace('nenhuma', 'nenhum').replace('duas', 'dois').replace('uma', 'um');
 const TORTOS = { ler: 'li', ver: 'vi', dar: 'dei', fazer: 'fiz', ir: 'fui', ter: 'tive', estar: 'estive', trazer: 'trouxe', dizer: 'disse', vir: 'vim', saber: 'soube', poder: 'pude', querer: 'quis', ser: 'fui', sair: 'saí', cair: 'caí', rever: 'revi', reler: 'reli', refazer: 'refiz', 'pôr': 'pus' };
 
 const MEU = { seu: 'meu', sua: 'minha', seus: 'meus', suas: 'minhas' }, naMinhaBoca = t => t.replace(/(?<![\p{L}\p{N}])(seus?|suas?)(?![\p{L}\p{N}])(?!\s+\p{Lu})/gu, s => MEU[s]);

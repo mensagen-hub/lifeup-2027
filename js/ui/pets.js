@@ -6,6 +6,7 @@ import { cena, bicho as figura, veste3d, chegaram } from './palco.js';
 import { petMostrado, estagioMostrado, meu, doSlot, comoGanha } from './armario.js';
 import { caminho, rotulo, LUZ, comReserva, moeda, arara } from './arara.js';
 import { item } from './looks.js';
+import * as V from '../jogo/vinculo.js';
 import { som } from './som.js';
 
 const bicho = d => comReserva(figura(d), 'pata');
@@ -28,7 +29,7 @@ export function pets(T) {
   async function compra(i, b) { if (!await chegaram(i.id, b, SEM_BICHO) || !T.viva || meu(i.id)) return; const q = R.comprar(J.s, i.id); if (!q.ok) { som('nao'); return aviso(comoGanha(i).longo); } explode(b, undefined, 24, 1); grava(q.save, true); som('compra'); vibra([15, 30, 40]); veste(i.id); chave = desenhada = ''; T.pinta(); festeja(); }
   function mais() {
     const id = sel, real = K.estadoPet(J.s, id), leva = vestido().pet === id; let f; const e = faz => () => { som('clique'); f.fecha('mudo'); setTimeout(faz, 200); };
-    f = folha({ titulo: mostrado(id).nome, quem: bicho(mostrado(id)), corpo: h('div.lista', item('editar', 'Mudar o nome', null, e(() => mudaNome(id, () => T.pinta()))), item('estrela', 'Aprontar', 'O bicho escolhe a arte', e(() => { som('miau'); festeja(); })),
+    f = folha({ titulo: mostrado(id).nome, quem: bicho(mostrado(id)), corpo: h('div.lista', item('editar', 'Mudar o nome', null, e(() => mudaNome(id, () => T.pinta()))), item('presente', 'Coisas e álbum', `${V.tituloDoVinculo(V.vinculo(J.s, id).nivel)}, vínculo ${V.vinculo(J.s, id).nivel}`, e(() => import('./cantinho.js').then(m => m.cantinho(id, () => T.pinta())))), item('estrela', 'Aprontar', 'O bicho escolhe a arte', e(() => { som('miau'); festeja(); })),
       real.estagio > 1 && item('evolucao', 'Mostrar como', `Agora: ${TAMANHO[estagioMostrado(id) - 1].toLowerCase()}`, e(() => tamanho(id, real.estagio))), leva ? item('casa', 'Deixar em casa', 'Some do quarto até você chamar', e(() => { grava(R.desequipar(J.s, 'pet').save); som('volta'); T.pinta(); })) : item('pata', 'Levar junto', 'Aparece no quarto e no seu perfil', e(() => escolhe(id)))) });
   }
   function tamanho(id, ate) {

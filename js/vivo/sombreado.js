@@ -10,7 +10,7 @@ in vec4 aP; in uvec4 aJ; in vec4 aW; uniform vec4 uFc; // topo, base, bochecha, 
 vec3 molda(vec3 b){ if(uFc.w<.5) return b; uint h=uint(uFc.w); float w=0.; for(int i=0;i<4;i++) if(aJ[i]<24u) w+=aW[i]*float((h>>aJ[i])&1u); if(w<=0.) return b; float g=(b.z-.875)/.105,k=mix(uFc.y,uFc.x,smoothstep(.84,1.16,b.z))*(1.+(uFc.z-1.)*exp(-g*g)); return mix(b,vec3(b.x*k,b.y*mix(1.,k,.6),b.z),w); }
 mat3x4 osso(){ ivec4 j=ivec4(aJ)*3; return mat3x4(uO[j.x]*aW.x+uO[j.y]*aW.y+uO[j.z]*aW.z+uO[j.w]*aW.w, uO[j.x+1]*aW.x+uO[j.y+1]*aW.y+uO[j.z+1]*aW.z+uO[j.w+1]*aW.w, uO[j.x+2]*aW.x+uO[j.y+2]*aW.y+uO[j.z+2]*aW.z+uO[j.w+2]*aW.w); }
 `;
-const TOM = `
+export const TOM = `
 uniform vec4 uRv; // exposicao, viva, contraste
 vec3 srgb(vec3 c){ c=clamp(c,0.,1.); return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c)); }
 vec3 ombro(vec3 x){ return mix(x,.62+.38*(1.-exp(-max(x-.62,0.)/.38)),step(vec3(.62),x)); }

@@ -1,2 +1,2 @@
 
-export const VERSAO = 'f86c779730';
+export const VERSAO = 'efe1da0618';

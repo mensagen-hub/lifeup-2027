@@ -50,7 +50,7 @@ async function direitos() { try { const { loja } = await import('../nuvem/loja.j
 const clima = () => J.s?.nome && atualizaClima(); setTimeout(clima, 600); setInterval(clima, 20 * 60e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) clima(); });
 E.aoMudarFora(n => { if (!n) return location.reload(); J.s = n; if ($('#telas .tela')) refaz(); });
 
-setInterval(() => { const c = J.s?.config; if (!c?.lembretes) return; const hm = agora().toTimeString().slice(0, 5); for (const m of R.missoesHoje(J.s, hoje())) if (m.meta.lembrete === hm && !m.feita && J.lem !== hm + m.meta.id) { J.lem = hm + m.meta.id; aviso(`Hora de: ${m.meta.nome}`, { icone: 'sino' }); try { if (document.hidden && Notification.permission === 'granted') new Notification('LIFE UP', { body: m.meta.nome, icon: 'icone.png' }); } catch {} } }, 20000);
+setInterval(() => { const c = J.s?.config; if (!c?.lembretes) return; const hm = agora().toTimeString().slice(0, 5); for (const m of R.missoesHoje(J.s, hoje())) if (m.meta.lembrete === hm && !m.feita && (!m.longe || m.meta.freq.tipo === 'livre') && J.lem !== hm + m.meta.id) { J.lem = hm + m.meta.id; aviso(`Hora de: ${m.meta.nome}`, { icone: 'sino' }); try { if (document.hidden && Notification.permission === 'granted') new Notification('LIFE UP', { body: m.meta.nome, icon: 'icone.png' }); } catch {} } }, 20000);
 
 
 const sossego = () => new Promise(ok => { if (navigator.serviceWorker.controller) return ok(); const t = performance.now(), v = setInterval(() => { if (performance.now() - t < 12000 && !performance.getEntriesByName('vivo:naTela').length) return; clearInterval(v); setTimeout(ok, 1500); }, 400); });

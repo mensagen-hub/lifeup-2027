@@ -467,7 +467,7 @@ const ANTIGOS = [
   ['aguacoco','Água de coco','mao','comum','verao',{tipo:'nivel',n:7}],
   ['bermudasol','Bermuda de praia','pernas','comum','verao',{tipo:'loja'}],
   ['caramelo','Upa','pet','comum','brasil',{tipo:'inicial'}],
-  ['gatinho','Gato frajola','pet','incomum','brasil',{tipo:'loja'}],
+  ['gatinho','Gato frajola','pet','incomum','brasil',{tipo:'inicial'}],
   ['capivara','Capivara zen','pet','epico','brasil',{tipo:'nivel',n:33}],
   ['camisaverde','Camisa da torcida','torso','incomum','brasil',{tipo:'loja'}],
   ['chinelao','Chinelo de guerra','pes','comum','brasil',{tipo:'loja'}],

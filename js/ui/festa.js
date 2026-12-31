@@ -10,7 +10,9 @@ import { botao, palavra } from './pecas.js';
 import { noMeio, pousada } from './recorte.js';
 import { medalha } from './lembranca.js';
 import { objetoDaArea } from './frase.js';
-import { minuscula, lista, DA_CASA } from './palavras.js';
+import { minuscula, lista, extenso, DA_CASA } from './palavras.js';
+ 
+const nomesDas = ms => ms.length > 3 ? lista([...ms.slice(0, 2).map(m => m.nome), `mais ${extenso(ms.length - 2)}`]) : lista(ms.map(m => m.nome));
 import { pano, palco, clarao, gente, passa } from './pano.js';
 import { horaAgora } from './hora.js';
 import { ic } from './icones.js';
@@ -71,13 +73,13 @@ export function festa(f, depois) {
   const posta = () => item && J.s.equip[item.slot] === item.id;
   const vesteJa = () => !posta() && h('button.chip.agir', { onclick: usa }, item.slot === 'pet' ? 'Levar' : NO_CORPO.has(item.slot) ? 'Vestir' : 'Usar');
   const premio = () => [escolhas(), item && h('div.fs-premio', itens.length === 1 && h('span.fs-peca', so(item)), h('span.meio', h('span.t3', item.nome), h('span.nota', item.slot === 'pet' ? 'quer ir com você' : casa && posta() ? 'já está em você' : 'já está no armário')), casa && vesteJa()),
-    (f.mo > 0 || T0 === 'nivel' && ms.length > 0) && h('div.fs-veio', ouro(), T0 === 'nivel' && ms.length > 0 && h('span.fs-junto', ms.slice(0, 3).map(m => medalha(m.id)), h('span', `${ms.length > 1 ? 'Medalhas' : 'Medalha'}: ${lista(ms.map(m => m.nome))}.`)))], premia1 = () => j.troca({ extra: premio() });
+    (f.mo > 0 || T0 === 'nivel' && ms.length > 0) && h('div.fs-veio', ouro(), T0 === 'nivel' && ms.length > 0 && h('span.fs-junto', ms.slice(0, 3).map(m => medalha(m.id)), h('span', `${ms.length > 1 ? 'Medalhas' : 'Medalha'}: ${nomesDas(ms)}.`)))], premia1 = () => j.troca({ extra: premio() });
   
   const mostraItem = () => item.slot === 'pet' ? palco({ quem: vivo = gente({ so: 'bicho', pet: { id: item.id }, gesto: 'festa' }) }) : veste1() && veste3d() ? palco({ quem: vivo = gente({ so: 'pessoa', equip: comEla(), gesto: item.slot === 'festa' ? 'festa' : 'xp' }) }) : palco({ so: true, classe: '.so.pousada', coisa: pousada(peca(item.id), !item.pacote && item.id) });
   const D = {
     nivel: () => casa ? { classe: '.f-casa', cor: '--ceu', cena: () => [numero(f.n), (vivo = lar(f.casa, f.n)).el], rotulo: `Nível ${num(f.n)}`, titulo: `Casa nova: ${casa.nome}.`, texto: DA_CASA[f.casa] || 'A porta já está aberta.', extra: premio(), acoes: [botao('Morar aqui', mora), segue('Depois', () => { adiada = true; })], canto: true }
       : { cor: ouroOuNoite(), cena: () => [clarao(), numero(f.n), palco({ quem: vivo = gente({ equip: comEla(), gesto: comEla().festa ? 'festa' : 'nivel' }) })], rotulo: `Nível ${num(f.n)}`, titulo: subiu(f.n), extra: premio(), acoes: item ? [botao(botaoItem(), usa), segue(item.slot === 'pet' ? 'Depois' : 'Deixar no armário')] : [continua(), mostra()], canto: !!item },
-    conquista: () => ({ cor: ouroOuNoite(), cena: () => [clarao(), palco({ coisa: ms.slice(0, 3).map(m => medalha(m.id, { grande: true })), quem: vivo = gente({ so: 'pessoa', gesto: 'conquista' }) })], titulo: ms.length > 1 ? `${['', '', 'Duas', 'Três', 'Quatro', 'Cinco'][ms.length] || ms.length} medalhas de uma vez.` : `${q.nome}.`, texto: ms.length > 1 ? `${lista(ms.map(m => m.nome))}.` : q.frase, extra: h('div.fs-veio', h('span.fs-xp', coisa('xp'), h('b', `+${num(ms.reduce((a, m) => a + m.xp, 0))} XP`))), acoes: [continua(), mostra()] }),
+    conquista: () => ({ cor: ouroOuNoite(), cena: () => [clarao(), palco({ coisa: ms.slice(0, 3).map(m => medalha(m.id, { grande: true })), quem: vivo = gente({ so: 'pessoa', gesto: 'conquista' }) })], titulo: ms.length > 1 ? `${['', '', 'Duas', 'Três', 'Quatro', 'Cinco'][ms.length] || ms.length} medalhas de uma vez.` : `${q.nome}.`, texto: ms.length > 1 ? `${nomesDas(ms)}.` : q.frase, extra: h('div.fs-veio', h('span.fs-xp', coisa('xp'), h('b', `+${num(ms.reduce((a, m) => a + m.xp, 0))} XP`))), acoes: [continua(), mostra()] }),
     chefe: () => ({ cor: '--verde-suave', cena: () => [clarao(), (vivo = derrotado(f.id)).el], titulo: FICHA[f.id]?.[1] || 'O chefe caiu.', texto: `“${CHEFES.find(x => x.id === f.id)?.derrota || 'Fui.'}”`, extra: item && h('div.fs-premio', h('span.fs-peca', so(item)), h('span.meio', h('span.t3', item.nome), h('span.nota', posta() ? 'já está em você' : 'já está no armário')), vesteJa()), acoes: [continua(), mostra()] }),
     meta: () => ({ cor: '--verde-suave', cena: () => [clarao(), palco({ coisa: coisa(meta?.tag === 'treino' ? 'praia-movimento' : objetoDaArea(meta?.cat)), quem: vivo = gente({ so: 'pessoa', gesto: 'festa' }) })], titulo: 'Você disse que ia. Foi.', texto: meta?.freq.tipo === 'unica' || feitas < 2 ? `${meta ? nomeDaMeta(meta) : 'Meta'}: feita.` : `${num(feitas)} ${meta.unidade || 'vezes'}. O sofá pediu notícias.`, acoes: [continua(), mostra()] }),
     item: () => ({ cor: '--ceu', cena: () => [clarao(), mostraItem()], titulo: item?.slot === 'pet' ? `${item.nome} chegou.` : `${item?.nome}.`, texto: item?.slot === 'pet' ? 'Veio para ficar. O sofá já tem dono.' : itens.length > 1 ? 'São suas. Já estão no armário.' : 'É sua. Já está no armário.', extra: escolhas(), acoes: [botao(botaoItem(), usa), segue(item.slot === 'pet' ? 'Depois' : 'Deixar no armário')] }),

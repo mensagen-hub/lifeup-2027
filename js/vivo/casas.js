@@ -41,7 +41,7 @@ export const CASAS = {
     quarto2: [
       { id: 'janela', nome: 'Abrir a janela', em: [13.7, 31.4, 14.2, 21.5], alvo: [13.1, 30, 20.8, 23.7], fala: ['A mesma vista, agora com cortina nova.', 'A caixa-d\'água do vizinho mandou um oi.'] },
       { id: 'planta', nome: 'Regar a planta', em: [7.5, 55.9, 23.9, 17.5], alvo: [8.5, 57.2, 14.6, 16], fala: ['Ela veio do quarto antigo. Reparou na mudança e aprovou.', 'Mais uma folha. Combina com você.'] },
-      { id: 'prateleira', nome: 'Balançar o porquinho', em: [72.5, 27.8, 16.9, 9.5], alvo: [73.1, 26, 15.4, 12.2], fala: ['Ele guarda moedas e segredos.', 'Tem coisa aí dentro. Paciência também rende.'] },
+      { id: 'prateleira', faz: 'cofrinho', nome: 'Balançar o porquinho', em: [72.5, 27.8, 16.9, 9.5], alvo: [73.1, 26, 15.4, 12.2], fala: ['Ele guarda moedas e segredos.', 'Tem coisa aí dentro. Paciência também rende.'] },
       { id: 'pelucia', nome: 'Abraçar a capivara', em: [29.7, 48.8, 6.1, 7.6], alvo: [24.1, 48.5, 13.4, 12.2], fala: ['Ela guarda o lugar para você.', 'Abraço também conta como descanso.'] },
       { id: 'computador', nome: 'Falar com o computador', em: [68.3, 43.2, 12.9, 12.3], alvo: [67.7, 43.1, 13.4, 12.2], fala: ['Ele liga sorrindo. Alguém tinha que começar.', 'Humor atualizado para: bom.'] },
       { id: 'banquinho', nome: 'Girar o banquinho', em: [68.7, 60, 9.8, 10.8], alvo: [67.1, 59.1, 13.4, 12.2], fala: ['Uma volta. Duas. Tontura também é passeio.', 'Senta um pouco. Ele gosta.'] },

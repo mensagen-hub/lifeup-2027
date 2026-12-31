@@ -7,6 +7,7 @@ import { folha, dentro, botao, palavra, selo } from './pecas.js';
 import { ambiente, bicho, coisa, corpo } from './palco.js';
 import { momentoDe, leveDe, semanaLeve, estaLeve } from '../jogo/ciclo.js';
 import { lista } from './palavras.js';
+import { eventosDaAgenda, arquivoDaAgenda } from './frequencia.js';
 import { som, liga } from './som.js';
 import { estilo, fundoSimples, usaSimples } from './estilo.js';
 await Promise.all([estilo('pecas'), estilo('conta')]);
@@ -168,7 +169,6 @@ function apagaTudo(naConta) {
 async function pedeAviso() { try { if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission(); } catch {} }
  
 export async function agenda() {
-  const ms = J.s.metas.filter(m => m.estado === 'ativa' && m.freq.tipo !== 'unica'); if (!ms.length) return aviso('Falta uma meta para lembrar.'); const D = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'], esc = t => t.replace(/([,;\\])/g, '\\$1'), d0 = hoje().replace(/-/g, '');
-  const ev = ms.map(m => { const dias = m.freq.tipo === 'dias' ? m.freq.dias : [1, 3, 5, 2, 4, 6, 0].slice(0, m.freq.vezes), ini = Array.from({ length: 7 }, (_, i) => R.somaDias(hoje(), i)).find(d => dias.includes(R.diaSemana(d))).replaceAll('-', ''), [H, Mi] = (m.lembrete || momentoDe(m)?.hora || '19:00').split(':'); return ['BEGIN:VEVENT', `UID:${m.id}@lifeup2027`, `DTSTAMP:${d0}T000000Z`, `DTSTART:${ini}T${H}${Mi}00`, 'DURATION:PT15M', `RRULE:FREQ=WEEKLY;BYDAY=${dias.map(d => D[d]).join(',')};UNTIL=20271231T235959`, `SUMMARY:${esc((momentoDe(m) ? momentoDe(m).nome + ': ' : '') + m.nome)}`, `DESCRIPTION:${esc('Num dia difícil: ' + leveDe(m))}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:LIFE UP', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT'].join('\r\n'); });
-  const m = await conta().catch(() => null); if (!m) return; m.baixa('lifeup-lembretes.ics', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//LIFE UP 2027//PT', ...ev, 'END:VCALENDAR'].join('\r\n'), 'text/calendar'); aviso('Abra o arquivo para pôr na agenda. Mudou uma meta? É só repetir.', { ms: 9000 });
+  const ev = eventosDaAgenda(J.s.metas, hoje()); if (!ev.length) return aviso(J.s.metas.some(m => m.estado === 'ativa') ? 'Suas metas são sem data. Não há o que lembrar.' : 'Falta uma meta para lembrar.');
+  const m = await conta().catch(() => null); if (!m) return; m.baixa('lifeup-lembretes.ics', arquivoDaAgenda(ev), 'text/calendar'); aviso('Abra o arquivo para pôr na agenda. Mudou uma meta? É só repetir.', { ms: 9000 });
 }

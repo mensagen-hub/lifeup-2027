@@ -1,4 +1,5 @@
 
+import { nivelDoVinculo } from './vinculo.js';
 
  
 const UM_DIA = 864e5, HORA = 36e5;
@@ -27,10 +28,11 @@ const RETORNO = { xp: 25, mo: 15 }, CHEFE = { xp: 100, mo: 80 }, REVANCHE = { xp
 const GRAU_MAX = 5, PCT_GRAU = 0.03;
 const GOLPES_DIA = 6;                 
 const dosSeis = id => /^at-/.test(id);   
+const SEM_PAGA = ['limite', 'cedo', 'junto'];   
 export const PRECO = { comum: 60, incomum: 150, raro: 330, epico: 700, lendario: 1600 };
 export const CATEGORIAS = ['saude', 'saber', 'grana', 'carreira', 'bem', 'viver', 'livre'];
 
-export const TAGS = ['treino', 'livro', 'boleto', 'casa', 'cozinha', 'pendencia', 'saude', 'social', 'gentileza', 'sono', 'grana', 'agua', 'cama', 'louca', 'mercado', 'delivery', 'compras', 'airfryer'];
+export const TAGS = ['treino', 'livro', 'boleto', 'casa', 'cozinha', 'pendencia', 'saude', 'social', 'gentileza', 'sono', 'grana', 'agua', 'cama', 'louca', 'mercado', 'delivery', 'compras', 'airfryer', 'pet', 'planta', 'familia', 'par', 'filhos', 'leitura', 'hobby', 'natureza', 'digital', 'amizade'];
 const TAG_UNIDADE = { treino: 'treino', treinos: 'treino', corridas: 'treino', livro: 'livro', livros: 'livro', boleto: 'boleto', boletos: 'boleto' };
 
  
@@ -75,8 +77,8 @@ function contaEventos(eventos) {
     const t = new Date(e.h); c.horas.push({ d: e.d, hora: t.getHours() + t.getMinutes() / 60, noDia: diaDe(t) === e.d });
     c.xp += e.xp; c.mo += e.mo; c.n++;
     let d = c.dias.get(e.d); if (!d) c.dias.set(e.d, d = { xp: 0, golpes: 0, ctx: 0, seis: 0, metas: 0, feitas: new Set() });
-    d.xp += e.xp; d.feitas.add(e.m);
-    if (!e.z) d.golpes++; if (e.t !== 'ctx') { if (!e.z) d.metas++; } else if (dosSeis(e.m)) d.seis++; else if (e.z !== 'limite') d.ctx++;
+    d.xp += e.xp; d.feitas.add(e.m); if (e.j) (d.juntas ??= new Set()).add(e.j);
+    if (!e.z) d.golpes++; if (e.t !== 'ctx') { if (!e.z) d.metas++; } else if (SEM_PAGA.includes(e.z)) ; else if (dosSeis(e.m) || e.s) d.seis++; else d.ctx++;
     const seg = segundaDe(e.d);
     let s = c.semanas.get(seg); if (!s) c.semanas.set(seg, s = { dias: new Set(), n: 0, tags: new Set(), treinos: new Set(), metas: {} });
     s.dias.add(e.d); s.n++; soma(s.metas, e.m, 1);
@@ -99,10 +101,22 @@ export function resumo(save, dia) {
 
  
 export const emFerias = (save, dia) => save.ferias.some(f => f.de <= dia && dia <= f.ate);
+ 
+const PERTO_DO_FIM = 10, ANTES_DO_VENC = 5;   
+export function periodoDe(freq, dia) {
+  const n = freq.tipo === 'periodo' ? freq.meses : 1, a = +dia.slice(0, 4), m0 = Math.floor((+dia.slice(5, 7) - 1) / n) * n; return { de: deMs(Date.UTC(a, m0, 1)), ate: deMs(Date.UTC(a, m0 + n, 0)) };
+}
+export const vencimento = (freq, dia) => { const f = fimDoMes(dia); return dia.slice(0, 8) + p2(Math.min(freq.dia, +f.slice(8))); };
+ 
+export const porSemana = freq => freq.tipo === 'semana' || freq.tipo === 'dias';
 const noDia = (meta, dia) => meta.freq.tipo === 'dias' && meta.freq.dias.includes(diaSemana(dia));
 
 
 function daSemana(save, meta, dia, c) {
+  const t = meta.freq.tipo; if (t === 'periodo' || t === 'venc' || t === 'livre') {   
+    const { de, ate } = t === 'livre' ? semanaDe(dia) : periodoDe(meta.freq, dia), hoje = +!!c.dias.get(dia)?.feitas.has(meta.id); let feitas = 0; for (const d of c.metas.get(meta.id)?.dias ?? []) if (d >= de && d <= ate) feitas++;
+    return { feitas, alvo: t === 'periodo' ? meta.freq.vezes : t === 'venc' ? 1 : 0, antes: feitas - hoje, restam: difDias(dia, ate) + 1 };
+  }
   const { de, ate } = semanaDe(dia), hoje = +!!c.dias.get(dia)?.feitas.has(meta.id);
   const feitas = c.semanas.get(de)?.metas[meta.id] ?? 0;
   const inicio = meta.criada > de && meta.criada <= ate ? meta.criada : de;
@@ -125,15 +139,22 @@ function aplicaTeto(bruto, mo, jaTem) {
 
 export function valorCtx(save, dia, alvo, c = contas(save)) {
   const d = c.dias.get(dia), bruto = limita(Math.round((+(alvo?.xp ?? alvo) || 10) / 2), 5, 15);   
-  return noLimite(d, alvo) ? { xp: 0, mo: 0 } : aplicaTeto(bruto, bruto / 5, d?.xp ?? 0);
+  return naoPaga(save, dia, d, alvo) ? { xp: 0, mo: 0 } : aplicaTeto(bruto, bruto / 5, d?.xp ?? 0);
 }
-const noLimite = (d, alvo) => !dosSeis(alvo?.id) && (d?.ctx ?? 0) >= CTX_POR_DIA;
+const noLimite = (d, alvo) => dosSeis(alvo?.id) || alvo?.casa ? (d?.seis ?? 0) >= 6 : (d?.ctx ?? 0) >= CTX_POR_DIA;   
+const naoPaga = (save, dia, d, alvo) => jaJunto(d, alvo) ? 'junto' : aindaCedo(save, dia, alvo) ? 'cedo' : noLimite(d, alvo) ? 'limite' : null;
  
+ 
+const aindaCedo = (save, dia, alvo) => alvo?.folga > 1 && save.eventos.some(e => e.m === alvo.id && e.d < dia && !e.z && difDias(e.d, dia) < alvo.folga);
+ 
+const jaJunto = (d, alvo) => !!d && (!!alvo?.tambem && d.feitas.has(alvo.tambem) || !!d.juntas?.has(alvo?.id));
 export const xpLeve = xp => Math.min(xp, Math.max(5, Math.round(xp / 2)));
 export const estaLeve = (save, dia) => diaValido(save.visto.leveAte) && dia <= save.visto.leveAte && difDias(dia, save.visto.leveAte) < 7;
 
-const ehExtra = (meta, s) => meta.freq.tipo !== 'unica' && s.antes >= s.alvo;
+const ehExtra = (meta, s) => !['unica', 'livre'].includes(meta.freq.tipo) && s.antes >= s.alvo;
 
+ 
+const acabouDeEscolher = (save, meta, dia) => difDias(meta.criada, dia) < 7 && !save.eventos.some(e => e.m === meta.id);
 export function missoesHoje(save, dia, c = contas(save)) {
   if (emFerias(save, dia)) return [];
   const lista = [], { pct } = consistencia(save, dia, c);
@@ -141,13 +162,14 @@ export function missoesHoje(save, dia, c = contas(save)) {
     const feita = !!c.dias.get(dia)?.feitas.has(meta.id);
     if (!feita && (meta.estado !== 'ativa' || meta.criada > dia)) continue;
     const s = daSemana(save, meta, dia, c), tipo = meta.freq.tipo, faltam = s.alvo - s.antes;
-    if (!feita && (tipo === 'dias' ? !noDia(meta, dia) : tipo === 'semana' && faltam <= 0)) continue;
-    const opcional = tipo === 'dias' ? !noDia(meta, dia) : tipo === 'semana' ? faltam < s.restam : meta.prazo !== dia;
+    if (!feita && (tipo === 'dias' ? !noDia(meta, dia) : tipo !== 'unica' && tipo !== 'livre' && faltam <= 0)) continue;
+    const venc = tipo === 'venc' && vencimento(meta.freq, dia), longe = !feita && (tipo === 'livre' || tipo === 'periodo' && s.restam > PERTO_DO_FIM && !acabouDeEscolher(save, meta, dia) || !!venc && difDias(dia, venc) > ANTES_DO_VENC);   
+    const opcional = tipo === 'dias' ? !noDia(meta, dia) : tipo === 'semana' ? faltam < s.restam : tipo === 'unica' ? meta.prazo !== dia : venc !== dia;
     const ev = feita && save.eventos.find(e => e.id === `${dia}:${meta.id}`), q = c.metas.get(meta.id)?.q ?? 0;
     const v = ev || valor(dia, meta.dif, ehExtra(meta, s), pct, c);
-    lista.push({ meta, feita, opcional, xp: v.xp, mo: v.mo, progresso: { atual: q, total: meta.total, pct: meta.total ? Math.min(1, q / meta.total) : null }, semana: { feitas: s.feitas, alvo: s.alvo } });
+    lista.push({ meta, feita, opcional, ...(longe && { longe }), ...(venc && { venc }), xp: v.xp, mo: v.mo, progresso: { atual: q, total: meta.total, pct: meta.total ? Math.min(1, q / meta.total) : null }, semana: { feitas: s.feitas, alvo: s.alvo } });
   }
-  return lista.sort((a, b) => a.opcional - b.opcional);
+  return lista.sort((a, b) => a.opcional - b.opcional || !!a.longe - !!b.longe);
 }
 
 
@@ -213,7 +235,7 @@ export function vidaDoChefe(save, dia, c = contas(save)) {
   let plano = 0, dias = 0; const n = limita(difDias(save.criado, dia), 0, JANELA), de = somaDias(dia, -n);
   for (let d = dia; d <= fimDoMes(dia); d = somaDias(d, 1)) {
     if (emFerias(save, d)) continue; dias++;
-    for (const m of save.metas) if (m.estado === 'ativa') plano += m.freq.tipo === 'semana' ? m.freq.vezes / 7 : +noDia(m, d);
+    for (const m of save.metas) if (m.estado === 'ativa') plano += m.freq.tipo === 'semana' ? m.freq.vezes / 7 : m.freq.tipo === 'periodo' ? m.freq.vezes / (30 * m.freq.meses) : m.freq.tipo === 'venc' ? 1 / 30 : +noDia(m, d);
   }
   const porDia = (golpesDe(d => d >= de && d < dia, c) + PESO_DO_PLANO * plano / Math.max(1, dias)) / (n + PESO_DO_PLANO);
   return limita(Math.round(porDia * dias * FOLGA), n < JANELA && dias > 1 ? VIDA_DE_ESTREIA : VIDA_MIN, VIDA_MAX);
@@ -269,6 +291,7 @@ const nivel = n => x => x.nivel >= n;
 const chefes = n => x => vencidos(x.save).size >= n;
 const roupas = n => x => x.save.inv.filter(i => itemDe(i)?.via.tipo !== 'inicial').length >= n;
 const umaSemana = f => x => [...x.c.semanas.values()].some(f);
+const maiorVinculo = save => Math.max(0, ...Object.values(save.pets ?? {}).map(p => nivelDoVinculo(p.v)));
 const temp = s => s.clima?.sensacao ?? s.clima?.temp ?? s.temp ?? -99;
 
 const horas = (x, f) => x.c.horas.filter(e => f(e.hora, e.noDia));
@@ -311,7 +334,21 @@ export const CONQUISTAS = [
   ['calorao', 'Derretendo, Mas Fazendo', 'Conclua uma missão com 33 graus ou mais', 'Sensação térmica de airfryer. Missão feita.', 30, { sinal: (s, x) => temp(s) >= 33 && x.c.dias.has(x.dia) }],
   ['cpf', 'CPF Sobrevivente', 'Pague um boleto', 'Paguei e sobrevivi. O saldo, nem tanto.', 30, tag('boleto', 1)],
   ['boletos', 'Lenda dos Boletos', 'Conclua 3 missões de boleto no mesmo mês', 'Três contas resolvidas no mês. O boleto que lute.', 150, x => Object.entries(x.c.tagMes).some(([k, n]) => k.startsWith('boleto') && n >= 3)],
-  ['inimigodelivery', 'Amigo do Fogão', 'Cozinhe em casa 20 vezes', 'O fogão já me chama pelo nome.', 80, tag('cozinha airfryer', 20)],
+  ['inimigodelivery', 'Inimigo do Delivery', 'Cozinhe em casa 20 vezes', 'O fogão já me chama pelo nome.', 80, tag('cozinha airfryer', 20)],
+  ['paidepet', 'Pai de Pet', 'Cuide do seu bicho de verdade 10 vezes', 'Pai ou mãe de pet, com firma reconhecida pelo rabo abanando.', 50, tag('pet', 10)],
+  ['melhoramigo', 'Melhor Amigo', 'Chegue ao nível 20 de vínculo com um pet', 'Ele me escolheu. Eu só assinei embaixo.', 0, x => maiorVinculo(x.save) >= 20],
+  ['caramelos', 'Encantador de Caramelos', 'Ensine 5 truques a um pet', 'Cinco truques. Ele aprendeu dois e me ensinou três.', 0, x => Object.values(x.save.pets ?? {}).some(p => (p.t?.length ?? 0) >= 5)],
+  ['guardiao', 'Guardião das Plantas', 'Cuide das plantas 10 vezes', 'Dez cuidados e ninguém secou. Nem a samambaia dramática.', 40, tag('planta', 10)],
+  ['jardinagem', 'Mestre da Jardinagem', 'Cuide das plantas 40 vezes', 'A vizinha já pede muda. E conselho.', 90, tag('planta', 40)],
+  ['casaemordem', 'Casa em Ordem', 'Cuide da casa 30 vezes', 'Dá para receber visita sem esconder nada no quarto.', 80, tag('casa louca cama', 30)],
+  ['chefdecozinha', 'Chef de Cozinha', 'Cozinhe em casa 50 vezes', 'Cinquenta pratos. O alarme de fumaça tocou só em dois.', 120, tag('cozinha airfryer', 50)],
+  ['leitor', 'Leitor de Respeito', 'Registre 50 leituras', 'Leio até bula. Com emoção.', 120, tag('livro leitura', 50)],
+  ['familia', 'Família em Primeiro Lugar', 'Tenha 20 momentos com gente querida', 'O grupo da família agora tem foto de verdade.', 80, tag('familia filhos par social amizade', 20)],
+  ['coracao', 'Coração Gigante', 'Faça 15 gentilezas', 'Quinze gentilezas. O coração pediu um tamanho maior.', 80, tag('gentileza', 15)],
+  ['explorador', 'Explorador Urbano', 'Conheça ou visite 12 lugares', 'Doze lugares. O mapa já me chama pelo apelido.', 90, tag('lugar', 12)],
+  ['sofa', 'Domador do Sofá', 'Mexa o corpo em 8 semanas diferentes', 'O sofá ainda chama. Hoje eu respondo em pé.', 80, x => [...x.c.semanas.values()].filter(s => s.treinos.size).length >= 8],
+  ['segunda', 'Sobrevivente da Segunda-feira', 'Faça algo por você em 10 segundas', 'Dez segundas vencidas. A terça mandou um abraço.', 80, x => [...x.c.dias.keys()].filter(d => diaSemana(d) === 1).length >= 10],
+  ['autocuidado', 'Rei do Autocuidado', 'Cuide de você 40 vezes', 'Quarenta carinhos em mim mesmo. Sem pedir licença.', 100, tag('cuidado', 40)],
   ['adulto', 'Adulto Funcional', 'Resolva 4 tipos de tarefa chata na mesma semana', 'Lavei, paguei e resolvi. Alguém avisa minha mãe.', 80, umaSemana(s => DOMESTICAS.filter(t => s.tags.has(t)).length >= 4)],
   ['exprocrastinador', 'Ex-Procrastinador', 'Resolva 5 pendências ou uma missão única parada há 7 dias', 'Adiei tanto que virou tradição. Hoje acabou.', 60, x => tag('pendencia', 5)(x) || x.save.metas.some(m => m.freq.tipo === 'unica' && m.estado === 'feita' && x.c.metas.get(m.id) && difDias(m.criada, x.c.metas.get(m.id).ult) >= 7)],
   ['atletasemana', 'Treino e Sofá', 'Na mesma semana, treine em 3 dias e jogue sem treino em outros 2', 'Treinei três e descansei dois. O sofá também evoluiu.', 80, umaSemana(s => s.treinos.size >= 3 && s.dias.size - s.treinos.size >= 2)],
@@ -328,7 +365,7 @@ export const CONQUISTAS = [
   ['segredoquarto', 'O Que Tem Ali Atrás?', 'Ache o segredo do quarto', 'Achei o segredo do quarto. A arrumação continua desaparecida.', 40, { sinal: s => s.achouSegredo }, true],
   ['meianoite', 'Hora Extra do Além', 'Conclua uma missão à meia-noite', 'Meia-noite e eu riscando tarefa. A Cinderela já tinha ido embora.', 40, x => horas(x, h => h < 0.25).length >= 1, 'fora'],
 ].map(([id, nome, como, frase, xp, r, secreta]) => ({
-  id, nome, como, frase, xp, mo: Math.round(xp / 5), ...(typeof r === 'function' ? { ok: r } : r), ...(secreta === true && { secreta }), ...(secreta === 'fora' && { fora: true }),
+  id, nome, como, frase, xp, mo: xp ? Math.round(xp / 5) : 15, ...(typeof r === 'function' ? { ok: r } : r), ...(secreta === true && { secreta }), ...(secreta === 'fora' && { fora: true }),
   get item() { return catalogo.find(i => i.via.tipo === 'conquista' && i.via.id === id)?.id; },
 }));
 
@@ -416,7 +453,7 @@ export function concluir(save, dia, agora, alvo) {
   const i0 = save.eventos.findIndex(e => e.h > h + 3 * HORA);
   const relogio = i0 >= 0 && save.eventos.filter(e => e.h > h + 3 * HORA).length > save.eventos.slice(i0).filter(e => e.z === 'relogio').length;
   const clone = !ctx && save.eventos.some(e => e.d === dia && e.t === 'meta' && chaveNome(e.nome) === chaveNome(nome));
-  const aviso = relogio ? 'relogio' : clone ? 'repetida' : ctx && noLimite(doDia, alvo) ? 'limite' : null;
+  const aviso = relogio ? 'relogio' : clone ? 'repetida' : ctx ? naoPaga(save, dia, doDia, alvo) : null;
   const ritmo = consistencia(save, dia, c);
   const v = aviso ? { xp: 0, mo: 0 }
     : ctx ? valorCtx(save, dia, alvo, c)
@@ -424,7 +461,7 @@ export function concluir(save, dia, agora, alvo) {
   
   const leve = !!meta && !!alvo.leve; if (leve && !aviso && !estaLeve(save, dia)) { v.xp = xpLeve(v.xp); v.mo = Math.round(v.mo / 2); }
   const tag = alvo.tag ?? meta?.tag ?? TAG_UNIDADE[meta?.unidade?.toLowerCase()];
-  const evento = { id, d: dia, h, t: ctx ? 'ctx' : 'meta', m: alvo.id, nome, xp: v.xp, mo: v.mo, c: meta?.cat ?? alvo.cat ?? 'livre', ...(tag && { tag }), ...(meta && meta.por !== 1 && !leve && { q: meta.por }), ...(leve && { l: 1, ...(meta.freq.tipo === 'unica' && { q: 0 }) }), ...(aviso && { z: aviso }) };
+  const evento = { id, d: dia, h, t: ctx ? 'ctx' : 'meta', m: alvo.id, nome, xp: v.xp, mo: v.mo, c: meta?.cat ?? alvo.cat ?? 'livre', ...(tag && { tag }), ...(meta && meta.por !== 1 && !leve && { q: meta.por }), ...(leve && { l: 1, ...(meta.freq.tipo === 'unica' && { q: 0 }) }), ...(aviso && { z: aviso }), ...(ctx && alvo.casa && { s: 1 }), ...(ctx && alvo.tambem && { j: alvo.tambem }) };
 
   const s = { ...save, eventos: [...save.eventos, evento] }, premios = [];
   const bonus = (chave, tipo, p, motivo) => { if (s.bonus.some(b => b.id === chave)) return false; s.bonus = [...s.bonus, { id: chave, d: dia, ...p, motivo, e: id }]; premios.push({ tipo, ...p }); return true; };

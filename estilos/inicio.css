@@ -72,7 +72,7 @@
 @media (max-width: 639px) {
   /* --a e --b vão de 0 a 1 px: a primeira entre a tela de 320x568 e a de 390x664, a segunda daí até a de 430x932. Folga, letra e ícone crescem com elas, sem degrau */
   .inicio > * { --a: clamp(0px, (100cqh - 564px) / 76, 1px); --b: clamp(0px, (100cqh - 740px) / 120, 1px); }
-  .inicio > .mundinho { min-height: calc(150px + var(--a) * 18); } .mundinho .lugar { margin: calc(var(--a) + var(--b) * 6) 0 calc(4px + var(--a) * 8 + var(--b) * 3); /* os botões da fala não encostam na casa */ } .dia { padding-bottom: calc(6px + var(--a) * 2); } .grade { gap: calc(5px + var(--a) * 3); }
+  .inicio > .mundinho { min-height: calc(150px + var(--a) * 18); } .mundinho .lugar { margin: calc(var(--a) + var(--b) * 6) 0 calc(4px + var(--a) * 4 + var(--b) * 3); /* os botões da fala não encostam na casa */ } .dia { padding-bottom: calc(6px + var(--a) * 2); } .grade { gap: calc(5px + var(--a) * 3); }
   .cuidado { --ico: calc(43px + clamp(0px, (100cqh - 728px) * .125, 17px)); min-height: 0; padding: calc(5px + var(--a) * 2 + var(--b) * 3) 3px calc(3px + var(--a) * 2 + var(--b) * 2); } .cuidado .coisa { margin-bottom: 0; } .cuidado .nome { line-height: calc(1rem + var(--a)); } .cuidado .meta, .paga { line-height: calc(.9375rem + var(--a)); } .paga { height: calc(.9375rem + var(--a)); margin-top: 1px; } .paga .ok svg { width: 14px; height: 14px; }
   .completo .cuidado { min-height: calc(76px + var(--a) * 12 + var(--b) * 20); } .completo .mundinho { --teto: 999px; }
 }
@@ -123,3 +123,7 @@
 @media (min-width: 640px) and (max-height: 560px) { .letra-grande .grade .nome { font-size: min(1.0625rem, 23px); } .letra-grande .grade :is(.meta, .paga) { font-size: min(.875rem, 20px); } }
 
 [data-foco=cat-agua] { --cf: var(--agua-f); } [data-foco=cat-exercicio] { --cf: var(--mov-f); } [data-foco=cat-sono] { --cf: var(--sono-f); } [data-foco=cat-comida] { --cf: var(--comida-f); } [data-foco=cat-mente] { --cf: var(--mente-f); } [data-foco=cat-cuidado] { --cf: var(--cuidado-f); }
+/* uma atividade que a pessoa pôs num dos seis lugares: o nome usa as duas linhas, e o objeto, que não foi desenhado para o cartão, cabe inteiro */
+.cuidado.propria .nome { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: .8125rem; line-height: 1rem; text-wrap: balance; } .cuidado.propria .meta { display: none; } .cuidado.propria .coisa img { object-fit: contain; } .cuidado.propria .coisa::after { content: none; }
+/* a dica das coisas da casa: por quatro segundos, um anel em tudo o que responde ao toque */
+.lugar.mostra .coisinha::before { content: ''; position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px; border-radius: 50%; border: 3px solid #fff; background: rgb(255 255 255 / .28); box-shadow: 0 0 0 2px var(--verde), 0 2px 8px rgb(0 0 0 / .25); animation: dica-toca 1.05s ease-in-out 4; } @keyframes dica-toca { 0%, 100% { scale: .72; opacity: .55; } 50% { scale: 1; opacity: 1; } } @media (prefers-reduced-motion: reduce) { .lugar.mostra .coisinha::before { animation: none; } }

@@ -1,21 +1,21 @@
 
 import { h, ic, R, E } from './app.js';
-import { troca } from './base.js';
-import { folha, botao, palavra, selo, tom } from './pecas.js';
+import { troca, le } from './base.js';
+import { folha, botao, palavra, selo, tom, num } from './pecas.js';
 import { CATEGORIAS, MODELOS, acaoDaMeta } from '../jogo/modelos.js';
 import { MOMENTOS, leveDe, momentoDe } from '../jogo/ciclo.js';
 import { atalhoDa } from '../jogo/atalhos.js';
 import { CUIDADO } from './cuidados.js';
 import { coisa } from './palco.js';
-import { minuscula, lista } from './palavras.js';
+import { L7, D7, freqTexto } from './frequencia.js';
+import { minuscula } from './palavras.js';
 import { som } from './som.js';
 import { estilo } from './estilo.js';
 await Promise.all([estilo('pecas'), estilo('evolucao')]);
 
-export const L7 = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], D7 = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+export { L7, D7, freqTexto } from './frequencia.js';
 export const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 export const porExtenso = d => `${+d.slice(8)} de ${MES[+d.slice(5, 7) - 1]}`;
-export const freqTexto = f => f.tipo === 'semana' ? (f.vezes === 7 ? 'todo dia' : f.vezes === 1 ? '1 vez por semana' : `${f.vezes} vezes por semana`) : f.tipo === 'dias' ? (f.dias.length === 7 ? 'todo dia' : lista(f.dias.toSorted((a, b) => (a + 6) % 7 - (b + 6) % 7).map(d => L7[d]))) : 'uma vez e pronto';
 const CURTO = { saber: 'Aprender', grana: 'Dinheiro', bem: 'Mente', viver: 'Viver', livre: 'Em casa' }, OBJ = { saude: 'area-saude', saber: 'area-aprender', grana: 'area-dinheiro', carreira: 'area-carreira', viver: 'area-viver', bem: 'area-mente', livre: 'area-livre' }, DE = { saude: 'de saúde', saber: 'de aprender', grana: 'de dinheiro', carreira: 'de carreira', bem: 'da mente', viver: 'de viver', livre: 'de casa' };
 export const nomeDaArea = c => CURTO[c.id] || c.nome, objetoDaArea = id => OBJ[id] || 'ecobag', areas = () => CATEGORIAS.filter(c => c.id !== 'livre');
 const cuidadoDa = m => CUIDADO[atalhoDa({ ...m, tag: m.tag ?? MODELOS.find(x => x.id === m.ref)?.tag })];
@@ -45,13 +45,27 @@ const abre = (titulo, x, corpo, acoes) => folha({ titulo, quem: coisa(objetoDe(x
 const lista1 = (op, agora, faz) => h('div.lista.ev-momentos', { role: 'group' }, op.map(o => h('button.linha', { 'aria-pressed': String(o.id === agora), onclick: () => { som('clique'); faz(o.id); } }, o.antes, h('span.meio', h('span.t3', o.nome), o.nota && h('span.mini', o.nota)), h('span.ev-fim', o.id === agora && selo()))));
 const campo = (rotulo, at) => { const i = h('input', { autocomplete: 'off', ...at }); return { i, el: h('label.campo', h('span', rotulo), i) }; };
 const texto = (titulo, rotulo, at, x, ok, vazio) => { const c = campo(rotulo, { maxLength: 40, enterKeyHint: 'done', ...at, onkeydown: e => e.key === 'Enter' && !e.isComposing && pronto() }), pronto = () => { const v = E.texto(c.i.value, at.maxLength || 40); if (!v && !vazio) { som('nao'); return c.i.focus(); } som('clique'); f.fecha(); ok(v); }, f = abre(titulo, x, c.el, botao('Pronto', pronto)); c.i.focus({ preventScroll: true }); };
+ 
+const RITMOS = [['semana', 'Semana', [['semana', 'Quantas vezes'], ['dias', 'Dias certos']]], ['mes', 'Mês', [['p1', 'Quantas vezes'], ['venc', 'Vencimento']]], ['ano', 'Ano', [['p12', 'No ano'], ['p6', 'Semestre'], ['p3', 'Trimestre']]], ['solta', 'Sem data', [['livre', 'Quando der'], ['unica', 'Uma vez só']]]];
+const jeitoDe = f => f.tipo === 'periodo' ? 'p' + f.meses : f.tipo, NASCE = j => j === 'semana' ? { tipo: j, vezes: 3 } : j === 'dias' ? { tipo: j, dias: [1, 3, 5] } : j === 'venc' ? { tipo: j, dia: 10 } : j[0] === 'p' ? { tipo: 'periodo', meses: +j.slice(1), vezes: 1 } : { tipo: j }, VEZES = 20;   
+const DIZ = { livre: 'Sem dia e sem conta. Fica à mão para quando acontecer.', unica: 'Fez uma vez, está feita.' };
 function quando(x, ok) {
-  let fr = structuredClone(x.freq); const cx = h('div'), pinta = foco => {
-    const n = (t, on, faz, rotulo, k) => h('button', { 'aria-pressed': String(on), 'aria-label': rotulo, 'data-foco': 'q' + k, onclick: () => { som('clique'); faz(); pinta('q' + k); } }, t);
-    troca(cx, h('div.regua', { role: 'tablist', 'aria-label': 'Quando' }, [['semana', 'Na semana'], ['dias', 'Dias certos'], ['unica', 'Uma vez']].map(([t, r]) => h('button', { role: 'tab', 'aria-selected': String(fr.tipo === t), 'data-foco': 'q' + t, onclick: () => { som('clique'); if (fr.tipo !== t) fr = t === 'semana' ? { tipo: t, vezes: 3 } : t === 'dias' ? { tipo: t, dias: [1, 3, 5] } : { tipo: t }; pinta('q' + t); } }, r))),
-      fr.tipo === 'unica' ? h('p.ev-sete.nota', 'Fez uma vez, está feita.') : h('div.ev-sete', { role: 'group', 'aria-label': fr.tipo === 'semana' ? 'Quantas vezes por semana' : 'Em que dias' }, fr.tipo === 'semana' ? [1, 2, 3, 4, 5, 6, 7].map(k => n(String(k), fr.vezes === k, () => { fr.vezes = k; }, freqTexto({ tipo: 'semana', vezes: k }), k)) : [1, 2, 3, 4, 5, 6, 0].map(k => n(L7[k][0].toUpperCase(), fr.dias.includes(k), () => { const d = fr.dias.includes(k) ? fr.dias.filter(q => q !== k) : [...fr.dias, k].sort(); if (d.length) fr.dias = d; }, D7[k], 'd' + k))));
+  let fr = structuredClone(x.freq); const lembra = {}, ultimo = {}, cx = h('div.ev-ritmo');   
+  const vai = j => { if (j !== jeitoDe(fr)) { lembra[jeitoDe(fr)] = fr; fr = lembra[j] || NASCE(j); } }, muda = (faz, foco) => { som('clique'); faz(); pinta(foco); le(freqTexto(fr)); };
+  const n = (t, on, faz, rotulo, k) => h('button', { 'aria-pressed': String(on), 'aria-label': rotulo, 'data-foco': 'q' + k, onclick: () => muda(faz, 'q' + k) }, t);
+  const setas = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const l = [...e.currentTarget.children]; l[(l.indexOf(document.activeElement) + d + l.length) % l.length].click(); };
+  const passo = (d, ic1, rotulo) => { const v = fr.vezes + d, fim = v < 1 || v > VEZES; return h('button', { 'aria-label': rotulo, 'aria-disabled': String(fim), 'data-foco': 'q' + ic1, onclick: () => fim ? som('nao') : muda(() => { fr.vezes = v; }, 'q' + ic1) }, ic(ic1)); };
+  const numero = () => fr.tipo === 'semana' ? h('div.ev-sete', { role: 'group', 'aria-label': 'Quantas vezes por semana' }, [1, 2, 3, 4, 5, 6, 7].map(k => n(String(k), fr.vezes === k, () => { fr.vezes = k; }, freqTexto({ tipo: 'semana', vezes: k }), k)))
+    : fr.tipo === 'dias' ? h('div.ev-sete', { role: 'group', 'aria-label': 'Em que dias' }, [1, 2, 3, 4, 5, 6, 0].map(k => n(L7[k][0].toUpperCase(), fr.dias.includes(k), () => { const d = fr.dias.includes(k) ? fr.dias.filter(q => q !== k) : [...fr.dias, k].sort(); if (d.length) fr.dias = d; }, D7[k], 'd' + k)))
+    : fr.tipo === 'periodo' ? [h('div.ev-vezes', { role: 'group', 'aria-label': 'Quantas vezes' }, passo(-1, 'menos', 'Uma vez a menos'), h('p', num(String(fr.vezes)), h('span', `${fr.vezes === 1 ? 'vez' : 'vezes'} por ${{ 1: 'mês', 3: 'trimestre', 6: 'semestre', 12: 'ano' }[fr.meses]}`)), passo(1, 'mais', 'Uma vez a mais')), h('p.nota', 'Vale em qualquer dia. Vem para a frente nos últimos dez.')]
+    : fr.tipo === 'venc' ? [h('div.ev-sete.ev-trinta', { role: 'group', 'aria-label': 'Dia do vencimento' }, Array.from({ length: 31 }, (_, i) => n(String(i + 1), fr.dia === i + 1, () => { fr.dia = i + 1; }, freqTexto({ tipo: 'venc', dia: i + 1 }), 'v' + (i + 1)))), h('p.nota', fr.dia > 28 ? 'Em mês curto, vale o último dia.' : 'Vem para a frente cinco dias antes.')]
+    : h('p.nota', DIZ[fr.tipo]);
+  const pinta = foco => {
+    const jeito = jeitoDe(fr), [aba, , jeitos] = RITMOS.find(r => r[2].some(q => q[0] === jeito)); ultimo[aba] = jeito;
+    troca(cx, h('div.regua', { role: 'tablist', 'aria-label': 'De quanto em quanto tempo', onkeydown: setas }, RITMOS.map(([id, t, js]) => h('button', { role: 'tab', 'aria-selected': String(id === aba), tabIndex: id === aba ? 0 : -1, 'data-foco': 'q' + id, onclick: () => muda(() => vai(ultimo[id] || js[0][0]), 'q' + id) }, t))),
+      h('div.etiquetas.ev-jeitos', { role: 'group', 'aria-label': 'Como' }, jeitos.map(([id, t]) => n(t, id === jeito, () => vai(id), null, 'j' + id))), h('div.ev-numero', numero()));
     if (foco) cx.querySelector(`[data-foco="${foco}"]`)?.focus({ preventScroll: true });
-  }; pinta(); const f = abre('Quando?', x, cx, botao('Pronto', () => { som('clique'); f.fecha(); ok({ freq: fr }); }));
+  }; pinta(); const f = abre('Que ritmo?', x, cx, botao('Pronto', () => { som('clique'); f.fecha(); ok({ freq: fr }); }));
 }
  
 export function escolhe(parte, x, ok) {
@@ -75,10 +89,10 @@ const ehVerbo = n => /^\p{L}*([aei]r|[oô]r)$/iu.test(n.split(' ')[0]), RESTO = 
  
 export function frase(qual, x, muda) {
   const p = (id, t, rotulo, vazia) => h('button' + (vazia ? '.ev-vazia' : ''), { 'data-foco': 'fr-' + id, 'aria-haspopup': 'dialog', 'aria-label': `${t}. Mudar ${rotulo}`, onclick: () => escolhe(id, x, muda) }, t), hora = momentoDe(x), ir = /^ir\s/i.test(x.nome);
-  const vezes = p('freq', freqTexto(x.freq), 'quando'), quandoE = p('momento', hora ? minuscula(hora.nome) : 'a qualquer hora', 'a hora'), dificil = ['No dia difícil, vale ', p('leve', minuscula(leveDe(x)), 'a versão leve'), '.'], unica = x.freq.tipo === 'unica';
-  if (qual === 'curta') { const acao = acaoDaMeta(x); return h('p.ev-frase.menor', acao ? acao + ' ' : ir ? 'Vou ' : 'Faço ', vezes, ', ', quandoE, '. ', !unica && dificil); }   
-  if (qual === 'nome') return h('p.ev-frase', ehVerbo(x.nome) ? 'Vou ' : 'Minha meta é ', p('nome', RESTO(x.nome), 'o nome'), ehVerbo(x.nome) ? ' ' : ', ', vezes, ', ', quandoE, '.');
-  if (qual === 'nova') return h('p.ev-frase', 'Vai ser ', vezes, ', ', quandoE, '.');
+  const vezes = h('span.ev-junto', p('freq', freqTexto(x.freq), 'quando'), ','), quandoE = h('span.ev-junto', x.freq.tipo === 'livre' && hora && 'melhor ', p('momento', hora ? minuscula(hora.nome) : 'a qualquer hora', 'a hora'), '.'), dificil = ['No dia difícil, vale ', p('leve', minuscula(leveDe(x)), 'a versão leve'), '.'], unica = x.freq.tipo === 'unica';
+  if (qual === 'curta') { const acao = acaoDaMeta(x); return h('p.ev-frase.menor', acao ? acao + ' ' : ir ? 'Vou ' : 'Faço ', vezes, ' ', quandoE, ' ', !unica && dificil); }   
+  if (qual === 'nome') return h('p.ev-frase', ehVerbo(x.nome) ? 'Vou ' : 'Minha meta é ', p('nome', RESTO(x.nome), 'o nome'), ehVerbo(x.nome) ? ' ' : ', ', vezes, ' ', quandoE);
+  if (qual === 'nova') return h('p.ev-frase', 'Vai ser ', vezes, ' ', quandoE);
   if (qual === 'resto') return h('p.ev-frase.menor', !unica && [dificil, ' '], h('span.ev-junto', 'É ', p('cat', DE[x.cat] || 'de casa', 'a área')), ' e costuma ser ', p('dif', ESFORCO[x.dif - 1] || ESFORCO[1], 'o esforço'), '.');
   return h('p.ev-frase.menor', 'Quero ', p('total', x.total ? `${x.total.toLocaleString('pt-BR')} ${x.unidade || 'vezes'}` : 'o quanto der', 'o total', !x.total), ' ', p('prazo', x.prazo ? `até ${porExtenso(x.prazo)}${x.prazo.startsWith('2027') ? '' : ' de ' + x.prazo.slice(0, 4)}` : 'sem data', 'a data', !x.prazo), '. ', p('lembrete', x.lembrete ? `Me lembra às ${x.lembrete.replace(/^0/, '')}` : 'Sem lembrete', 'o lembrete', !x.lembrete), '.');
 }

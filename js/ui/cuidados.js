@@ -16,6 +16,11 @@ export const CUIDADO = {
   'at-mente': { coisa: 'mente', nome: 'Mente', fez: 'Cuidou da mente', curta: 'Uma pausa', outra: ['Outra pausa', 'Respirar, conversar, ficar quieto'] },
   'at-cuidado': { coisa: 'cuidado', nome: 'Autocuidado', fez: 'Cuidou de você', curta: 'Um carinho', outra: ['Outro carinho', 'Banho longo, creme, corte de cabelo'] },
 };
+
+const TOM = { saude: 'cuidado', movimento: 'mov', sono: 'sono', comida: 'comida', mente: 'mente', cuidado: 'cuidado', pets: 'mov', casa: 'agua', familia: 'cuidado', amor: 'cuidado', filhos: 'comida', grana: 'comida', carreira: 'agua', estudos: 'sono', criar: 'mente', lazer: 'mov', natureza: 'comida', gentileza: 'cuidado', digital: 'agua', viver: 'mov', adulto: 'sono' };
+export const tomDaArea = area => TOM[area] || 'mente', AREA_NOME = { saude: 'Saúde', movimento: 'Movimento', sono: 'Sono', comida: 'Comida', mente: 'Mente', cuidado: 'Autocuidado', pets: 'Meus pets', casa: 'Casa', familia: 'Família', amor: 'Relações', filhos: 'Filhos', grana: 'Finanças', carreira: 'Carreira', estudos: 'Estudos', criar: 'Criar', lazer: 'Lazer', natureza: 'Natureza', gentileza: 'Gentileza', digital: 'Vida digital', viver: 'Viver', adulto: 'Vida adulta' };
+ 
+export const verDe = a => { const c = CUIDADO[a?.id ?? a]; return c ? { ...c, tom: c.coisa } : { coisa: a.coisa, tom: tomDaArea(a.area), nome: a.nome, area: AREA_NOME[a.area] || 'Do seu jeito', fez: a.feito, curta: '', outra: [a.nome, 'Do jeito que deu'], propria: true }; };
  
 export const alvoDe = m => ({ ...alvoMeta(m), ...(pequena(J.s, hoje()) && { leve: true }) });
  
@@ -27,8 +32,8 @@ export const vale = m => valeHoje(J.s, hoje(), m);
 
 const NS = 'http://www.w3.org/2000/svg', visto = () => { const s = document.createElementNS(NS, 'svg'), c = document.createElementNS(NS, 'circle'), p = document.createElementNS(NS, 'path'); s.setAttribute('viewBox', '0 0 16 16'); s.setAttribute('aria-hidden', 'true'); for (const k of ['cx', 'cy', 'r']) c.setAttribute(k, 8); p.setAttribute('d', 'M4.7 8.3l2.3 2.3 4.4-4.9'); s.append(c, p); return s; };
  
-export function cartaoDeCuidado(id, at = {}) {
-  const c = CUIDADO[id], ico = h('span.coisa', coisa(c.coisa)), meta = h('span.meta'), xp = h('span.xp'), dito = h('span'), b = tom(h('button.cuidado', { 'data-id': id, 'data-foco': id, 'aria-pressed': 'false', ...at }, ico, h('span.nome', c.nome), meta, h('span.paga', xp, h('span.ok', visto(), dito))), c.coisa);
+export function cartaoDeCuidado(a, at = {}) {
+  const id = a.id ?? a, c = verDe(a), ico = h('span.coisa', coisa(c.coisa)), meta = h('span.meta'), xp = h('span.xp'), dito = h('span'), b = tom(h('button.cuidado' + (c.propria ? '.propria' : ''), { 'data-id': id, 'data-foco': id, 'aria-pressed': 'false', ...at }, ico, h('span.nome', c.nome), meta, h('span.paga', xp, h('span.ok', visto(), dito))), c.tom);
   const im = ico.querySelector('img'), veio = () => ico.classList.add('veio'); if (!im || im.complete && im.naturalWidth) veio(); else im.addEventListener('load', veio, { once: true });   
   return { id, c, b, ico, meta, xp, dito };
 }

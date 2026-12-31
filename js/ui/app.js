@@ -4,7 +4,7 @@ import * as E from '../jogo/estado.js';
 import * as M from '../jogo/motor.js';
 import * as K from '../jogo/colecao.js';
 import * as C from '../jogo/clima.js';
-import { MODELOS } from '../jogo/modelos.js';
+import { MODELOS, acertaFrequencias } from '../jogo/modelos.js';
 import { ITENS, ITEM } from '../arte/catalogo.js';
 import { fundoSimples } from './estilo.js';
 import { ligada } from '../nuvem/config.js';
@@ -48,7 +48,7 @@ export const CENAS = [['quarto', 'Meu quarto', 1], ['quarto2', 'Quarto renovado'
 export const melhorCena = n => CENAS.findLast(c => c.nivel <= n)?.id || 'quarto';
 export const cenaAtual = () => mostrado().cenario || melhorCena(resumo().nivel);
  
-export const ficaNaCasa = s => { if (!s?.nome || s.visto.mudou27) return s; const m = melhorCena(R.resumo(s, hoje()).nivel), muda = !s.cenario && !m.startsWith('quarto'); return { ...s, cenario: muda ? m : s.cenario, visto: { ...s.visto, mudou27: muda ? 'casa' : 1 } }; };   
+export const ficaNaCasa = s => { s = acertaFrequencias(s); if (!s?.nome || s.visto.mudou27) return s; const m = melhorCena(R.resumo(s, hoje()).nivel), muda = !s.cenario && !m.startsWith('quarto'); return { ...s, cenario: muda ? m : s.cenario, visto: { ...s.visto, mudou27: muda ? 'casa' : 1 } }; };   
 
 
 

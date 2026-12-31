@@ -12,9 +12,10 @@ export const MOMENTOS = [
 const PRONTAS = {
   academia: ['casa', 'Alongar 5 minutos'], caminhar: ['tarde', 'Caminhar 5 minutos'], correr: ['livre', 'Andar no quarteirão'], esportes: ['livre', 'Brincar 10 minutos'], dormir: ['acordar', 'Abrir a janela ao acordar'], deitar: ['dormir', 'Largar a tela 10 minutos antes'], agua: ['almoco', 'Beber um copo'],
   livros: ['jantar', 'Ler uma página'], ingles: ['almoco', 'Aprender uma palavra'], curso: ['jantar', 'Ver 5 minutos da aula'], habilidade: ['jantar', 'Praticar 5 minutos'],
-  economizar: ['livre', 'Escolher um gasto para adiar'], gastos: ['jantar', 'Anotar um gasto'], reserva: ['livre', 'Escolher o dia de guardar'], divida: ['livre', 'Olhar a próxima parcela'],
+  economizar: ['livre', 'Escolher um gasto para adiar'], gastos: ['livre', 'Anotar um gasto'], reserva: ['livre', 'Escolher o dia de guardar'], divida: ['livre', 'Olhar a próxima parcela'],
   projeto: ['jantar', 'Abrir o projeto por 5 minutos'], portfolio: ['livre', 'Escolher uma coisa para melhorar'], ferramenta: ['livre', 'Testar um comando'], promocao: ['livre', 'Anotar uma linha'],
   meditar: ['acordar', 'Respirar fundo três vezes'], familia: ['jantar', 'Perguntar como foi o dia'], redes: ['jantar', 'Ficar 10 minutos sem redes'], descanso: ['livre', 'Sentar 5 minutos sem nada'],
+  boletos: ['livre', 'Separar os boletos'], checkup: ['livre', 'Marcar a consulta'], amigos: ['livre', 'Mandar um oi'], cachorro: ['casa', 'Uma volta no quarteirão'], plantas: ['livre', 'Olhar as plantas'],
   viajar: ['livre', 'Ver o preço de uma passagem'], lugares: ['livre', 'Passar por uma rua nova'], hobby: ['jantar', 'Mexer nisso 5 minutos'], primeira: ['livre', 'Provar um sabor novo'], casa: ['livre', 'Guardar três coisas'], enrolada: ['livre', 'Dar o primeiro passo'],
 };
 
@@ -34,7 +35,7 @@ export const hojeNao = (save, dia, id) => ({ ...save, visto: { ...save.visto, na
 export function proximoPasso(save, dia, hora, ms = R.missoesHoje(save, dia)) {
   const fora = naoHoje(save, dia); let melhor = null, nota = 1e9; hora = hora < 5 ? hora + 24 : hora;
   for (const m of ms) {
-    if (m.feita || fora.includes(m.meta.id)) continue; const k = momentoDe(m.meta);
+    if (m.feita || m.longe || fora.includes(m.meta.id)) continue; const k = momentoDe(m.meta);
     
     const n = (k ? hora >= k.de && hora < k.ate ? 0 : hora >= k.ate ? 1 : 4 : 2) + (m.opcional ? 2.5 : 0) + Math.min(1, m.semana.feitas / m.semana.alvo); if (n < nota) { nota = n; melhor = m; }
   }
@@ -70,7 +71,7 @@ export function conversa(save, dia) {
   let sugestao = null, peso = 0; const fracas = [], rec = save.visto.recusou ?? {}, livre = k => !rec[k] || R.difDias(rec[k], dia) >= DE_NOVO, propoe = (p, s) => { if (p > peso) { peso = p; sugestao = s; } };
   const mede = folga(seg) || suave ? [] : save.metas.filter(m => m.estado === 'ativa' && m.criada <= seg);   
   for (const meta of mede) {
-    if (meta.freq.tipo === 'unica') { if (R.difDias(meta.criada, dia) >= 28 && !vezesNa(save, meta.id, seg) && livre(meta.id)) propoe(.5, { meta, tipo: 'pausa', feitas: 0, alvo: 1 }); continue; }
+    if (meta.freq.tipo === 'unica') { if (R.difDias(meta.criada, dia) >= 28 && !vezesNa(save, meta.id, seg) && livre(meta.id)) propoe(.5, { meta, tipo: 'pausa', feitas: 0, alvo: 1 }); continue; } if (!R.porSemana(meta.freq)) continue;   
     const alvo = alvoDe(meta.freq), feitas = vezesNa(save, meta.id, seg), base = { meta, feitas, alvo }; if (feitas / alvo < .5) fracas.push(meta.id); if (!livre(meta.id)) continue;
     
     const semanas = n => { const l = []; for (let i = 0; i < n; i++) { const s = R.somaDias(seg, -7 * i); if (meta.criada > s || folga(s)) return null; l.push({ n: vezesNa(save, meta.id, s), leves: vezesNa(save, meta.id, s, true) }); } return l; }, tres = semanas(3), oito = !rec['c-' + meta.id] && semanas(COSTUME);
@@ -82,7 +83,7 @@ export function conversa(save, dia) {
     else if (meta.freq.tipo === 'semana' && alvo < (CRESCE[meta.ref] ?? 0) && tres?.every(x => x.n >= alvo && x.leves <= x.n / 2)) propoe(1, { ...base, tipo: 'mais', freq: { tipo: 'semana', vezes: alvo + 1 } });
   }
   
-  const ativas = save.metas.filter(m => m.estado === 'ativa' && m.freq.tipo !== 'unica'); if (ativas.length >= 5 && fracas.length >= 3 && livre('foco')) { const n = new Map(ativas.map(m => [m.id, Math.min(1, vezesNa(save, m.id, seg) / alvoDe(m.freq))])), fica = ativas.toSorted((a, b) => n.get(b.id) - n.get(a.id) || (a.criada < b.criada ? -1 : a.criada > b.criada ? 1 : 0)).slice(0, 3); sugestao = { tipo: 'foco', meta: { id: 'foco' }, fica, total: ativas.length }; }
+  const ativas = save.metas.filter(m => m.estado === 'ativa' && R.porSemana(m.freq)); if (ativas.length >= 5 && fracas.length >= 3 && livre('foco')) { const n = new Map(ativas.map(m => [m.id, Math.min(1, vezesNa(save, m.id, seg) / alvoDe(m.freq))])), fica = ativas.toSorted((a, b) => n.get(b.id) - n.get(a.id) || (a.criada < b.criada ? -1 : a.criada > b.criada ? 1 : 0)).slice(0, 3); sugestao = { tipo: 'foco', meta: { id: 'foco' }, fica, total: ativas.length }; }
   return { de: seg, ate: dom, dias: new Set(evs.map(e => e.d)).size, emJogo: Array.from({ length: 7 }, (_, i) => evs.some(e => e.d === R.somaDias(seg, i))), atividades: evs.length, destaque, sugestao };
 }
 export const conversou = (save, dia) => ({ ...save, visto: { ...save.visto, conversa: R.semanaDe(dia).de } });
@@ -91,7 +92,7 @@ export const recusa = (save, s, dia) => ({ ...save, visto: { ...save.visto, recu
  
 export function aceita(save, s, dia) {
   save = dia ? recusa(save, s, dia) : save;   
-  if (s.tipo === 'foco') { const f = new Set(s.fica.map(m => m.id)); return { ...save, metas: save.metas.map(m => m.estado === 'ativa' && m.freq.tipo !== 'unica' && !f.has(m.id) ? { ...m, estado: 'pausada' } : m) }; }
+  if (s.tipo === 'foco') { const f = new Set(s.fica.map(m => m.id)); return { ...save, metas: save.metas.map(m => m.estado === 'ativa' && R.porSemana(m.freq) && !f.has(m.id) ? { ...m, estado: 'pausada' } : m) }; }
   const q = save.eventos.reduce((a, e) => a + (e.m === s.meta.id ? e.q ?? 1 : 0), 0), total = (m, k) => m.total > q && { total: q + Math.max(1, Math.round((m.total - q) * k)) };
   const novo = { pausa: () => ({ estado: 'pausada' }), costume: () => ({ estado: 'pausada', costume: dia ?? s.meta.criada }), hora: () => ({ momento: s.momento ?? s.opcoes[0].id }), mais: () => ({ freq: s.freq }), menos: m => ({ freq: s.freq, ...total(m, s.freq.vezes / s.alvo) }),
     tamanho: m => ({ nome: s.leve, leve: 'Só começar', dif: Math.max(1, m.dif - 1), por: 1, ...(m.por !== 1 && total(m, 1 / m.por)) }) }[s.tipo];

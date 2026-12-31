@@ -1,5 +1,5 @@
 
-import { J, K, E, h, grava, hoje, resumo, petAtual, num, visto, refaz } from './app.js';
+import { J, R, K, E, h, grava, hoje, resumo, petAtual, num, visto, refaz } from './app.js';
 import { troca, vibra, le, calmo } from './base.js';
 import { nomeDaMeta, nomeDoFeito } from '../jogo/modelos.js';
 import * as Y from '../jogo/ciclo.js';
@@ -61,7 +61,7 @@ export function lembrete() {
 export function chegou() {
   const id = petAtual()?.id || 'caramelo'; som('latido'); vibra([10, 40, 10]); const titulo = () => `${maiuscula(oPet())} te seguiu até em casa.`;
   const quem = vivo({ gesto: 'festa' }), j = pano({ classe: '.ps-chegou', cena: [clarao(), palco({ quem })], titulo: titulo(), texto: `Quando você se cuida, ${ela()} sai para passear e nota coisas que ninguém nota.`, aoFechar: () => quem.fim(),
-    acoes: [botao('Pode ficar', () => { som('carinho'); vibra(12); j.fecha(); }), palavra('Mudar o nome', async () => { som('clique'); const m = await import('./pets.js'); m.mudaNome(id, () => { j.el.querySelector('.cartaz').textContent = titulo(); }); })] }); return j;
+    acoes: [botao('Pode ficar', () => { som('carinho'); vibra(12); j.fecha(); }), palavra('Mudar o nome', async () => { som('clique'); const m = await import('./pets.js'); m.mudaNome(id, () => { j.el.querySelector('.cartaz').textContent = titulo(); }); }), id === 'caramelo' && J.s.inv.includes('gatinho') && palavra('Prefiro um gato', () => { grava(R.equipar(J.s, 'gatinho').save); som('miau'); j.fecha('mudo'); chegou(); }, { 'data-foco': 'gato' }), id === 'gatinho' && palavra('Prefiro um cachorro', () => { grava(R.equipar(J.s, 'caramelo').save); j.fecha('mudo'); chegou(); }, { 'data-foco': 'cao' })] }); return j;
 }
 
  

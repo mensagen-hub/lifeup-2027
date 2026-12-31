@@ -14,7 +14,7 @@ export function novo(dia = diaDe(new Date())) {
   return {
     v: 1, id: idCurto(), criado: dia, nome: '', visual: {}, equip: {}, inv: [], metas: [], eventos: [], gasto: 0, bonus: [], conquistas: {}, chefes: {},
     config: { humor: 'divertido', som: true, vibra: true, menosMov: false, lembretes: false, cidade: null, lat: null, lon: null, aniversario: null, pagamento: null, restricoes: [], tempo: 'normal' },
-    amigos: [], desafios: [], cenario: null, titulo: null, visto: { mudou27: 1 }, ferias: [], pets: {}, favoritos: [], desejos: [],
+    amigos: [], desafios: [], cenario: null, titulo: null, visto: { mudou27: 1, freq27: 1 }, ferias: [], pets: {}, favoritos: [], desejos: [],
   };
 }
 
@@ -40,6 +40,8 @@ const equipLimpo = e => mapa(e, 16, v => id(v, 40));
 
 function freqLimpa(f) {
   if (f?.tipo === 'dias') { const dias = unicos(lista(f.dias, 7, d => Number.isInteger(d) && d >= 0 && d < 7 ? d : null)).sort(); return dias.length ? { tipo: 'dias', dias } : { tipo: 'semana', vezes: 1 }; }
+  if (f?.tipo === 'periodo') return { tipo: 'periodo', meses: dentre(f.meses, [1, 3, 6, 12], 1), vezes: int(f.vezes, 1, 20, 1) };
+  if (f?.tipo === 'venc') return { tipo: 'venc', dia: int(f.dia, 1, 31, 10) }; if (f?.tipo === 'livre') return { tipo: 'livre' };
   return f?.tipo === 'semana' ? { tipo: 'semana', vezes: int(f.vezes, 1, 7, 3) } : { tipo: 'unica' };
 }
 function metaLimpa(m, criado) {
@@ -53,16 +55,26 @@ function metaLimpa(m, criado) {
 }
 function eventoLimpo(e) {
   const d = dia(e?.d), m = id(e?.m); if (!d || !m) return null;
-  const tag = id(e.tag, 20), z = dentre(e.z, ['relogio', 'repetida', 'limite'], null), q = num(e.q, 0, 1e5, 0);
-  return { id: `${d}:${m}`, d, h: num(e.h, 0, 4e12, 0), t: e.t === 'ctx' ? 'ctx' : 'meta', m, nome: texto(e.nome, 80), xp: int(e.xp, 0, 120), mo: int(e.mo, 0, 20), c: dentre(e.c, CATEGORIAS, 'livre'), ...(tag && { tag }), ...(q && q !== 1 && { q }), ...(e.q === 0 && e.l === 1 && { q: 0 }), ...(e.l === 1 && { l: 1 }), ...(z && { z }) };
+  const tag = id(e.tag, 20), z = dentre(e.z, ['relogio', 'repetida', 'limite', 'cedo', 'junto'], null), j = id(e.j, 40), q = num(e.q, 0, 1e5, 0);
+  return { id: `${d}:${m}`, d, h: num(e.h, 0, 4e12, 0), t: e.t === 'ctx' ? 'ctx' : 'meta', m, nome: texto(e.nome, 80), xp: int(e.xp, 0, 120), mo: int(e.mo, 0, 20), c: dentre(e.c, CATEGORIAS, 'livre'), ...(tag && { tag }), ...(q && q !== 1 && { q }), ...(e.q === 0 && e.l === 1 && { q: 0 }), ...(e.l === 1 && { l: 1 }), ...(z && { z }), ...(e.s === 1 && { s: 1 }), ...(j && { j }) };
 }
+
+function atividadeLimpa(a) {
+  const nome = texto(a?.nome, 60), i = id(a?.id, 60); if (!nome || !i) return null; const t = id(a.tag, 20), j = id(a.tambem, 40), g = id(a.gesto, 20), feito = texto(a.feito, 60), f = int(a.folga, 1, 340, 1);
+  return { id: i, nome, ...(feito && { feito }), area: id(a.area, 20) ?? 'adulto', ic: id(a.ic, 20) ?? 'livre', coisa: id(a.coisa, 40) ?? 'area-livre', cat: dentre(a.cat, CATEGORIAS, 'livre'), xp: int(a.xp, 5, 30, 10), ...(f > 1 && { folga: f }), ...(t && { tag: t }), ...(j && { tambem: j }), ...(g && { gesto: g }) };
+}
+const CASA_FABRICA = /^at-(agua|exercicio|sono|comida|mente|cuidado)$/;
+ 
+function atalhosLimpos(l) { const r = unicos(lista(l, 6, a => typeof a === 'string' ? CASA_FABRICA.test(a) ? a : null : atividadeLimpa(a)), a => a.id ?? a); return r.length === 6 && r.some(a => a.id) ? r : null; }
+const VIDA = ['cao', 'gato', 'pet', 'planta', 'filhos', 'par', 'carro', 'instrumento', 'trabalho', 'estudo'];
+const petLimpo = p => { if (!dia(p?.desde)) return null; const u = mapa(p.usa, 4, (v, k) => ['coleira', 'cama', 'pote', 'brinquedo'].includes(k) ? id(v, 40) : null), h = unicos(lista(p.h, 20, x => id(x, 20))), f = unicos(lista(p.fotos, 40, x => id(x, 20))), v = int(p.v, 0, 1e5); return { nome: texto(p.nome, 12), desde: p.desde, ...(v && { v }), ...(dia(p.d) && { d: p.d, h }), ...(Object.keys(u).length && { usa: u }), ...(f.length && { fotos: f }), ...(Array.isArray(p.t) && p.t.length && { t: unicos(lista(p.t, 20, x => id(x, 20))) }) }; };
 function configLimpa(c, p) {
   c = ehObj(c) ? c : {}; const bool = k => typeof c[k] === 'boolean' ? c[k] : p[k];
   const cidade = texto(c.cidade, 80) || null, geo = (n, lim) => typeof n === 'number' && Math.abs(n) <= lim ? n : null, lat = geo(c.lat, 90), lon = geo(c.lon, 180), par = lat !== null && lon !== null;
   return {
     humor: dentre(c.humor, HUMORES, p.humor), som: bool('som'), vibra: bool('vibra'), menosMov: bool('menosMov'), lembretes: bool('lembretes'), cidade, lat: par ? lat : null, lon: par ? lon : null,
     aniversario: typeof c.aniversario === 'string' && diaValido('2028-' + c.aniversario) ? c.aniversario : null, pagamento: Number.isInteger(c.pagamento) && c.pagamento >= 1 && c.pagamento <= 31 ? c.pagamento : null,
-    restricoes: lista(c.restricoes, 20, r => texto(r, 40) || null), tempo: dentre(c.tempo, TEMPOS, p.tempo),
+    restricoes: lista(c.restricoes, 20, r => texto(r, 40) || null), tempo: dentre(c.tempo, TEMPOS, p.tempo), ...(Array.isArray(c.vida) && { vida: unicos(lista(c.vida, 12, v => dentre(v, VIDA, null))) }),
   };
 }
 const IDS_MOMENTO = ['livre', 'acordar', 'cafe', 'almoco', 'tarde', 'casa', 'jantar', 'dormir'];   
@@ -84,7 +96,9 @@ export function saneia(s) {
     }),
     config: configLimpa(s.config, base.config), amigos: unicos(lista(s.amigos, MAX.amigos, perfilLimpo), a => a.id), desafios: unicos(lista(s.desafios, MAX.desafios, desafioLimpo), d => d.id),
     cenario: id(s.cenario, 40), titulo: texto(s.titulo, 40) || null, visto: mapa(s.visto, 500, v => typeof v === 'string' ? texto(v, 90) : typeof v === 'boolean' ? v : typeof v === 'number' && Number.isFinite(v) ? v : Array.isArray(v) ? lista(v, 40, t => texto(t, 120) || null) : ehObj(v) ? mapa(v, 500, t => typeof t === 'string' ? texto(t, 60) : Array.isArray(t) ? lista(t, 40, u => id(u, 60)) : null) : null),
-    pets: mapa(s.pets, 80, p => dia(p?.desde) ? { nome: texto(p.nome, 12), desde: p.desde } : null), favoritos: unicos(lista(s.favoritos, 200, i => id(i, 40))), desejos: unicos(lista(s.desejos, 40, i => id(i, 40))),
+    pets: mapa(s.pets, 80, petLimpo), favoritos: unicos(lista(s.favoritos, 200, i => id(i, 40))), desejos: unicos(lista(s.desejos, 40, i => id(i, 40))),
+    ...(atalhosLimpos(s.atalhos) && { atalhos: atalhosLimpos(s.atalhos) }), ...(Array.isArray(s.prefere) && s.prefere.length && { prefere: unicos(lista(s.prefere, 60, atividadeLimpa), a => a.id) }), ...(Array.isArray(s.minhas) && s.minhas.length && { minhas: unicos(lista(s.minhas, 60, atividadeLimpa), a => a.id) }),
+    ...(ehObj(s.enfeites) && { enfeites: { fora: unicos(lista(s.enfeites.fora, 12, i => id(i, 20))) } }),
     ferias: lista(s.ferias, 60, f => dia(f?.de) && dia(f.ate) && f.de <= f.ate && difDias(f.de, f.ate) <= 120 ? { de: f.de, ate: f.ate } : null),
   };
 }

@@ -8,3 +8,13 @@
 .saidas { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; } .no-centro { display: grid; justify-items: center; margin-top: 4px; }
 .ideia + section > .seclinha { margin-top: 0; } .ja-foi { display: flex; align-items: center; gap: 6px; min-height: 48px; margin-top: 12px; font-weight: 600; color: var(--apoio); } .ja-foi .ic { transition: transform var(--medio) var(--sai); } .ja-foi[aria-expanded=true] .ic { transform: rotate(180deg); }
 .letra-grande .ideia { grid-template-columns: 1fr; } .letra-grande .ideia > .bicho { display: none; } .letra-grande .seclinha { flex-wrap: wrap; padding-bottom: 8px; }
+/* procurar, áreas e o que a pessoa cria */
+.tambem.procura textarea { padding-left: 0; } .achou { margin-top: 14px; } .achou .do-meu { margin-top: 10px; padding: 10px 16px; border-radius: var(--canto-g); text-align: left; } .do-meu .mais { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 13px; background: var(--verde-suave); color: var(--verde-texto); }
+form + .achou + .miolo-outra > section:first-child > .seclinha { margin-top: 6px; }
+.areas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .area { display: grid; justify-items: center; align-content: start; gap: 8px; padding: 14px 6px 12px; min-height: 104px; border-radius: var(--canto-g); background: var(--c); font: 600 .8125rem/1.0625rem var(--letra); text-align: center; overflow-wrap: anywhere; transition: transform var(--rapido) var(--sai); } .area:active { transform: scale(.97); } .area .coisa { width: 48px; height: 48px; } .area .coisa img { width: 100%; height: 100%; object-fit: contain; }
+.outras-saidas { margin-top: 20px; } .sobre-area { margin: 18px 0 10px; } .areas-chips { max-height: 208px; overflow: hidden auto; padding: 2px; margin: -2px; }
+.quem-mora { padding: 16px; margin-bottom: 16px; border-radius: var(--canto-g); background: var(--mov); } .quem-mora .chips { margin: 10px 0; } .vazio { padding: 24px 0; text-align: center; }
+.lista button.linha { text-align: left; } .lista button.linha:disabled { opacity: .55; }
+.letra-grande .areas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.corpo > .nota + .lista { margin-top: 12px; }
+.ideia .balao .chip { min-width: 48px; justify-content: center; }

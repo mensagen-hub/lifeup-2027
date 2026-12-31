@@ -28,6 +28,7 @@ const inteiro = t => { let n = 7; for (const c of String(t)) n = Math.imul(n ^ c
  
 const chove = () => { const g = no('g', {}); for (let i = 0; i < 16; i++) { const x = 4 + i * 37 % 92, y = i * 53 % 190 - 30; g.append(no('path', { d: `M${x} ${y}l-5 22`, stroke: '#fff', 'stroke-width': 2.4, 'stroke-linecap': 'round', opacity: .75 })); } return no('svg', { class: 'chuva', viewBox: '0 0 90 160', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, g); };
 
+const MACIO = 'derrete .9s ease-in-out', BALANCA = 'gangorra .3s ease-in-out 3 alternate', RESPOSTA = { carinho: MACIO, dormir: MACIO, deitar: MACIO, sentar: MACIO, foto: MACIO, banho: BALANCA, escovar: BALANCA, dancar: BALANCA, girar: BALANCA, equilibrar: BALANCA, passear: BALANCA };
  
 export function cena(alvo, op = {}) {
   eu(); let o = { clima: {}, ...op }, serie = 0, mimo = null, achado = null; const veste = n => ({ ...n, casa: n.casa || casa(), equip: n.equip ?? (n.visual && !igual(n.visual) ? {} : vestido()) });
@@ -43,6 +44,8 @@ export function cena(alvo, op = {}) {
       if (!calmo()) { void viva.offsetWidth; viva.classList.add('g-' + jeito); if (leva) { const m = mimo = h('img.mimo' + (sobe ? '.sobe' : ''), { alt: '', src: A.coisa(leva) }); c.el.append(m); setTimeout(() => m.remove(), 1350); } }
       await new Promise(ok => setTimeout(ok, ms)); if (v === serie) viva.className = 'vivo';
     },
+    
+    async bicho(nome, el) { if (!el) return; if (calmo()) return void await new Promise(ok => setTimeout(ok, 200)); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = RESPOSTA[nome] || 'pula .42s ease-out 2'; await new Promise(ok => setTimeout(ok, 900)); el.style.animation = ''; },
   };
   const semPet = ({ pet, ...e } = {}) => JSON.stringify(e), minha = () => !o.repouso && igual(o.visual) && semPet(veste(o).equip) === semPet(vestido()), c = V.cena(alvo, { ...veste(o), lugar: A.LUGAR, reserva, minha }), viva = c.el.querySelector('.vivo');
   const pote = () => { if (o.achado && !achado) viva.append(achado = h('img.achado', { alt: '', src: A.coisa('pote') })); else if (!o.achado && achado) { achado.remove(); achado = null; } }; pote();
@@ -50,7 +53,7 @@ export function cena(alvo, op = {}) {
   const enfeita = () => { const id = o.quarto === false ? null : veste(o).equip?.efeito, tem = c.el.querySelector(':scope > .brilho'); if (tem?.dataset.efeito === id) return; tem?.remove(); if (!id) return; const [x, y, w, a] = A.LUGAR.eu, b = brilho(id); b.style.cssText = `position:absolute;left:${x - 3}%;top:${y - 3}%;width:${w + 6}%;height:${a + 3}%;overflow:visible;pointer-events:none`; c.el.append(b); estilo('pecas'); }; enfeita();
   
   let quieta = false; const descansa = () => c.pausa(quieta || c.el.isConnected && tapado(c.el)); addEventListener('camadas', descansa); descansa();
-  return { el: c.el, pronto: c.pronto, aoVivo: c.aoVivo, faz: c.faz, mira: c.mira, gira: c.gira, pausa(sim = true) { quieta = sim; descansa(); }, fim() { removeEventListener('camadas', descansa); c.fim(); }, troca(n) { eu(); Object.assign(o, n); pote(); enfeita(); return c.troca(veste(o)); } };
+  return { el: c.el, pronto: c.pronto, aoVivo: c.aoVivo, faz: c.faz, bicho: c.bicho, mira: c.mira, gira: c.gira, pausa(sim = true) { quieta = sim; descansa(); }, fim() { removeEventListener('camadas', descansa); c.fim(); }, troca(n) { eu(); Object.assign(o, n); pote(); enfeita(); return c.troca(veste(o)); } };
 }
 
  

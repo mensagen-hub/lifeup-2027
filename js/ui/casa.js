@@ -1,5 +1,6 @@
 
-import { J, ITEM, muda, resumo, CENAS, ITENS } from './app.js';
+import { J, ITEM, muda, resumo, CENAS, ITENS, tarde } from './app.js';
+import { enfeitesDe } from '../jogo/enfeites.js';
 import { h, ic, troca, vibra, le } from './base.js';
 import { botao, selo } from './pecas.js';
 import { ambiente, casaPronta, cena } from './palco.js';
@@ -30,7 +31,7 @@ export function cenarios(T) {
    
   function abreCasa(aberto) {
     const v = ++vez, hora = luzDoPalco(), vazia = !aberto || !PRONTOS.has(ver); palco.setAttribute('aria-label', `${L().find(x => x.id === ver).nome}${aberto ? '' : ', ainda na névoa'}`);
-    if (!vazia) { const o = { visual: J.s.visual, pet: petMostrado(), casa: { id: ver, nivel: nv() }, hora }; dentro.hidden = false; troca(longe); if (c0) c0.troca(o); else c0 = cena(dentro, { ...o, camera: 'mesaCorpo' }); return; }   
+    if (!vazia) { const o = { visual: J.s.visual, pet: petMostrado(), casa: { id: ver, nivel: nv() }, hora, enfeites: enfeitesDe(J.s) }; dentro.hidden = false; troca(longe); if (c0) c0.troca(o); else c0 = cena(dentro, { ...o, camera: 'mesaCorpo' }); return; }   
     const e = vista(ver, { hora, alt: '', previa: !aberto }), im = e.querySelector('img'), pousa = () => { if (v !== vez) return; e.classList.remove('vem'); for (const x of [...longe.children]) if (x !== e) x.remove(); dentro.hidden = true; };
     e.classList.add('vem'); longe.append(e); if (!im || im.src && im.complete) pousa(); else for (const n of ['load', 'error']) im.addEventListener(n, pousa, { once: true });
   }
@@ -42,7 +43,7 @@ export function cenarios(T) {
   function refaz() {
     const c = L().find(x => x.id === ver), aberto = nv() >= c.nivel, meuLugar = escolhido() === ver, falta = c.nivel - nv(), k = JSON.stringify([ver, aberto, escolhido(), nv(), luzDoPalco()]); if (k === chave) return; chave = k;
     const diz = PRONTOS.has(ver) && aberto ? DA_CASA[ver] : !aberto ? seguinte() === ver ? `Sua próxima casa. ${niveis(falta)}.` : `Abre no nível ${c.nivel}.` : meuLugar ? 'Escolhido. Você muda quando as caixas chegarem.' : 'Já é seu. A mudança está a caminho.';
-    troca(T.barra, h('div.meio', h('h2.t2', c.nome), h('p.nota', diz)), aberto && !meuLugar && botao('Morar aqui', () => mora(ver), '.menor', { 'data-foco': 'mora', 'aria-label': `Morar em ${c.nome}` })); if (palco.dataset.ver !== ver + luzDoPalco() + aberto) { palco.dataset.ver = ver + luzDoPalco() + aberto; abreCasa(aberto); }
+    troca(T.barra, h('div.meio', h('h2.t2', c.nome), h('p.nota', diz)), aberto && !meuLugar && botao('Morar aqui', () => mora(ver), '.menor', { 'data-foco': 'mora', 'aria-label': `Morar em ${c.nome}` }), aberto && meuLugar && botao('O que mora aqui', () => { som('clique'); tarde(() => import('./enfeites.js')).then(m => m.enfeites(() => { if (T.viva !== false) abreCasa(true); }), () => {}); }, '.segundo.menor', { 'data-foco': 'enfeites' })); if (palco.dataset.ver !== ver + luzDoPalco() + aberto) { palco.dataset.ver = ver + luzDoPalco() + aberto; abreCasa(aberto); }
     const nasce = grade(); for (const b of T.rola.querySelectorAll('[data-cena]')) { const x = L().find(q => q.id === b.dataset.cena), ab = nv() >= x.nivel, meuL = escolhido() === x.id; b.setAttribute('aria-pressed', String(ver === x.id)); b.classList.toggle('usa', meuL); b.classList.toggle('prova', ver === x.id && !meuL); if (ab) b.querySelector('small').textContent = meuL ? 'Sua casa' : 'Aberta'; b.setAttribute('aria-label', `${x.nome}, ${ab ? meuL ? 'é onde você mora' : PRONTOS.has(x.id) ? 'aberta' : 'a mudança está a caminho' : `abre no nível ${x.nivel}`}`); } if (nasce) assenta(T.rola);
   }
   return { refaz, fim() { vez++; c0?.fim(); palco.remove(); } };
